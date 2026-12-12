@@ -1,0 +1,26 @@
+# Build output (Maven)
+target/
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+
+# Logs
+*.log
+
+# Secrets: local DB credentials and other environment files
+.env
+.env.*
+!.env.example
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Personal working notes (kept local)
+GUIA_TRABAJO_CLAUDE_SAMUEL.md
+
+# Project docs for AI assistants (kept local)
+CLAUDE.md
+TASKS.md
