@@ -1,0 +1,21 @@
+# =============================================================================
+# Caddy: the public entrance of SAM in production (ports 80 and 443).
+#   - Gets and renews the HTTPS certificate from Let's Encrypt automatically
+#     (free), as long as SAM_DOMINIO points to this server's public IP.
+#   - Redirects http:// to https:// on its own.
+#   - Passes every request to the app container (app:8080), which is never
+#     exposed to the internet directly.
+# SAM_DOMINIO comes from .env.prod (e.g. sam.samuelriedel.com).
+# =============================================================================
+
+{$SAM_DOMINIO} {
+	encode zstd gzip
+
+	reverse_proxy app:8080
+
+	header {
+		# Browsers remember to always use HTTPS for this name (1 year).
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}

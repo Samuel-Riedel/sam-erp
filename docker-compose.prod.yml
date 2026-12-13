@@ -5,6 +5,8 @@
 #   cp .env.prod.example .env.prod      # fill in the real secrets (chmod 600)
 #   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 #
+# Step-by-step server setup: deploy/GUIA-ORACLE-ES.md
+#
 # --env-file .env.prod matters: without it Compose would read .env (the local
 # development file) instead.
 # =============================================================================
@@ -49,10 +51,31 @@ services:
       TZ: America/Tegucigalpa
       # Default profile = production: the dev seed (test accounts) is never loaded.
       SPRING_PROFILES_ACTIVE: ""
-    # Only on 127.0.0.1: the outside world reaches the app through the HTTPS
-    # reverse proxy (task 6.2), never directly over plain HTTP.
+      # Behind Caddy: trust its X-Forwarded-* headers so the app knows the
+      # original request was https://<domain> (correct links and Location headers).
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+    # Only on 127.0.0.1 (for checks from the VM itself, e.g. curl). The outside
+    # world reaches the app only through Caddy over HTTPS.
     ports:
       - "127.0.0.1:${SAM_PUERTO:-8080}:8080"
 
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      SAM_DOMINIO: ${SAM_DOMINIO:?Falta SAM_DOMINIO en .env.prod}
+    ports:
+      - "80:80"         # Let's Encrypt check + redirect to HTTPS
+      - "443:443"       # HTTPS
+      - "443:443/udp"   # HTTP/3
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data       # certificates: keep this volume, or Caddy asks for new ones
+      - caddy-config:/config
+
 volumes:
   sam-db:
+  caddy-data:
+  caddy-config:
