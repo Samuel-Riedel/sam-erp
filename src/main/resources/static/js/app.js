@@ -16,6 +16,7 @@ import { iniciarReloj } from './honduras.js';
 import { pintarPanelRecompras } from './inicio.js';
 import { pintarInventario } from './inventario.js';
 import { pintarKardex } from './kardex.js';
+import { pintarClientes } from './clientes.js';
 
 /** Role hierarchy (business rule 6): SUPER_USER > ADMIN > USER. */
 const NIVEL_ROL = { USER: 1, ADMIN: 2, SUPER_USER: 3 };
@@ -209,6 +210,10 @@ function pintarSeccion(seccion, parametros) {
 		pintarKardex(contenido, parametros);
 		return;
 	}
+	if (seccion.id === 'clientes') {
+		pintarClientes(contenido);
+		return;
+	}
 
 	if (seccion.id === 'inicio') {
 		const saludo = document.createElement('h2');
@@ -219,7 +224,7 @@ function pintarSeccion(seccion, parametros) {
 		return;
 	}
 
-	// Placeholder; Clientes is connected in task 5.4, Usuarios later.
+	// Placeholder; Usuarios has no screen yet.
 	const tarjeta = document.createElement('section');
 	tarjeta.className = 'mt-4 rounded-2xl bg-white p-6 text-slate-600 shadow-sm ring-1 ring-slate-200';
 	const titulo = document.createElement('h3');

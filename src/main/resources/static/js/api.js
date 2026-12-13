@@ -111,6 +111,10 @@ async function enviar(ruta, { method = 'GET', body } = {}, token) {
 async function mensajeDeError(respuesta) {
 	try {
 		const problema = await respuesta.json();
+		// Spring's own validation errors come in English and without details
+		if (respuesta.status === 400 && /^(Invalid request|Failed to read request)/.test(problema?.detail ?? '')) {
+			return 'Algunos datos no son válidos. Revíselos e inténtelo de nuevo.';
+		}
 		if (typeof problema?.detail === 'string' && problema.detail) {
 			return problema.detail;
 		}
