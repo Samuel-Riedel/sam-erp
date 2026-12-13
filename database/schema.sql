@@ -5,14 +5,12 @@
 -- Zona horaria: America/Tegucigalpa (UTC-6). Momentos en TIMESTAMPTZ, fechas
 -- de recompra en DATE.
 --
--- Se ejecuta como sam_user dentro de sam_db, en una sola transacción:
+-- COPIA DE REFERENCIA. Quien crea las tablas es Flyway, al arrancar la
+-- aplicación, con src/main/resources/db/migration/V1__schema_inicial.sql
+-- (mismo contenido). No ejecutes este archivo en sam_db: Flyway no sabría que
+-- las tablas ya existen y la aplicación no arrancaría.
 --
---   docker exec -i homelab-postgres psql -U sam_user -d sam_db \
---     -v ON_ERROR_STOP=1 -1 < database/schema.sql
---
--- El archivo no lleva BEGIN/COMMIT a propósito: así se puede probar con
--- ROLLBACK, y en la Tarea 1.3 servirá tal cual como V1__schema_inicial.sql
--- de Flyway (Flyway ya abre su propia transacción).
+-- Sirve para leer el esquema de un vistazo o para probarlo en otra base.
 -- =============================================================================
 
 
