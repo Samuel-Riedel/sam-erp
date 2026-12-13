@@ -1,0 +1,90 @@
+package com.sam.erp.clientes;
+
+import java.util.List;
+import java.util.Locale;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.sam.erp.clientes.dto.ActualizarClienteRequest;
+import com.sam.erp.clientes.dto.ClienteResponse;
+import com.sam.erp.clientes.dto.CrearClienteRequest;
+import com.sam.erp.config.RecursoNoEncontradoException;
+
+/**
+ * Customer directory. Customers are never deleted (the kardex points to them):
+ * a customer who stops buying is deactivated with {@code activo = false}.
+ */
+@Service
+public class ClienteService {
+
+	private final ClienteRepository clienteRepository;
+
+	public ClienteService(ClienteRepository clienteRepository) {
+		this.clienteRepository = clienteRepository;
+	}
+
+	/**
+	 * @param texto            part of the name, phone or code (CLI-0001), any case; empty or null for all
+	 * @param incluirInactivos also show deactivated customers
+	 */
+	@Transactional(readOnly = true)
+	public List<ClienteResponse> buscar(String texto, boolean incluirInactivos) {
+		return clienteRepository.buscar(patronLike(texto), incluirInactivos).stream()
+				.map(ClienteResponse::from)
+				.toList();
+	}
+
+	@Transactional(readOnly = true)
+	public ClienteResponse obtener(Long id) {
+		return ClienteResponse.from(cargar(id));
+	}
+
+	/** New customer; no cycle given means 30 days. The code CLI-XXXX comes from the database. */
+	@Transactional
+	public ClienteResponse crear(CrearClienteRequest request) {
+		Cliente cliente = new Cliente(request.nombre().strip(), limpiar(request.telefono()), request.tipoCliente(),
+				request.frecuenciaRecompraDias(), limpiar(request.direccion()), limpiar(request.notas()));
+		// flush so the database fills in codigo_cliente and creado_en before we answer
+		return ClienteResponse.from(clienteRepository.saveAndFlush(cliente));
+	}
+
+	/**
+	 * Replaces the customer's details. A new repurchase cycle applies to future
+	 * sales only: reminders already in the kardex keep their date.
+	 */
+	@Transactional
+	public ClienteResponse actualizar(Long id, ActualizarClienteRequest request) {
+		Cliente cliente = cargar(id);
+		cliente.setNombre(request.nombre().strip());
+		cliente.setTelefono(limpiar(request.telefono()));
+		cliente.setTipoCliente(request.tipoCliente());
+		cliente.setFrecuenciaRecompraDias(request.frecuenciaRecompraDias());
+		cliente.setDireccion(limpiar(request.direccion()));
+		cliente.setNotas(limpiar(request.notas()));
+		cliente.setActivo(request.activo());
+		return ClienteResponse.from(cliente);
+	}
+
+	private Cliente cargar(Long id) {
+		return clienteRepository.findById(id)
+				.orElseThrow(() -> new RecursoNoEncontradoException("No existe el cliente con id " + id + "."));
+	}
+
+	/** "Juan" becomes "%juan%"; %, _ and \ typed by the user are matched literally. */
+	static String patronLike(String texto) {
+		if (texto == null || texto.isBlank()) {
+			return "%";
+		}
+		String escapado = texto.strip().toLowerCase(Locale.ROOT)
+				.replace("\\", "\\\\")
+				.replace("%", "\\%")
+				.replace("_", "\\_");
+		return "%" + escapado + "%";
+	}
+
+	private static String limpiar(String texto) {
+		return texto == null || texto.isBlank() ? null : texto.strip();
+	}
+
+}
