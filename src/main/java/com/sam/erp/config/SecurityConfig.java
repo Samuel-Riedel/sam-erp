@@ -12,7 +12,10 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.access.hierarchicalroles.RoleHierarchy;
+import org.springframework.security.access.hierarchicalroles.RoleHierarchyImpl;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -29,13 +32,26 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtGra
 import org.springframework.security.web.SecurityFilterChain;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import com.sam.erp.usuarios.Rol;
 
 /**
  * Stateless security: the client logs in once at POST /api/auth/login, gets a
  * signed token (JWT) and sends it on every request as "Authorization: Bearer ...".
  * No server session and no cookies, so CSRF protection is not needed.
+ *
+ * <h2>Roles (business rule 6)</h2>
+ * SUPER_USER includes everything ADMIN can do, and ADMIN includes everything
+ * USER can do (see {@link #roleHierarchy()}). Access is checked at two levels:
+ * <ul>
+ * <li><b>By URL</b>, below: /api/sistema/** needs SUPER_USER, /api/usuarios/**
+ * needs ADMIN, any other /api/** needs USER (so every logged-in role).</li>
+ * <li><b>By method</b>, for single actions inside a shared area, for example an
+ * authorized stock adjustment: {@code @PreAuthorize("hasRole('ADMIN')")}.</li>
+ * </ul>
+ * Missing or invalid token: 401. Valid token but not enough role: 403.
  */
 @Configuration
+@EnableMethodSecurity
 @EnableConfigurationProperties(JwtProperties.class)
 public class SecurityConfig {
 
@@ -46,16 +62,35 @@ public class SecurityConfig {
 	public static final String CLAIM_ROL = "rol";
 
 	@Bean
-	SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+	SecurityFilterChain securityFilterChain(HttpSecurity http, ProblemDetailSecurityHandler problemHandler)
+			throws Exception {
 		http
 				.csrf(csrf -> csrf.disable())
 				.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(auth -> auth
 						.requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
 						.requestMatchers("/error").permitAll()
+						.requestMatchers("/api/sistema/**").hasRole(Rol.SUPER_USER.name())
+						.requestMatchers("/api/usuarios/**").hasRole(Rol.ADMIN.name())
+						.requestMatchers("/api/**").hasRole(Rol.USER.name())
 						.anyRequest().authenticated())
-				.oauth2ResourceServer(rs -> rs.jwt(Customizer.withDefaults()));
+				.oauth2ResourceServer(rs -> rs
+						.jwt(Customizer.withDefaults())
+						.authenticationEntryPoint(problemHandler)
+						.accessDeniedHandler(problemHandler))
+				.exceptionHandling(e -> e
+						.authenticationEntryPoint(problemHandler)
+						.accessDeniedHandler(problemHandler));
 		return http.build();
+	}
+
+	/** SUPER_USER &gt; ADMIN &gt; USER. Used by URL rules and by @PreAuthorize. */
+	@Bean
+	static RoleHierarchy roleHierarchy() {
+		return RoleHierarchyImpl.withDefaultRolePrefix()
+				.role(Rol.SUPER_USER.name()).implies(Rol.ADMIN.name())
+				.role(Rol.ADMIN.name()).implies(Rol.USER.name())
+				.build();
 	}
 
 	@Bean
