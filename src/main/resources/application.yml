@@ -1,3 +1,25 @@
 spring:
   application:
     name: sam-erp
+
+  # Local credentials come from the .env file in the project root (never
+  # committed). In production the same names come from real environment
+  # variables, which take priority over .env.
+  config:
+    import: optional:file:.env[.properties]
+
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    # Keep database work inside service transactions, not in the web layer.
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: America/Tegucigalpa
+
+  jackson:
+    time-zone: America/Tegucigalpa
