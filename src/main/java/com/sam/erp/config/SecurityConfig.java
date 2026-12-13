@@ -14,7 +14,6 @@ import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.access.hierarchicalroles.RoleHierarchy;
 import org.springframework.security.access.hierarchicalroles.RoleHierarchyImpl;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -27,12 +26,11 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
-import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.sam.erp.usuarios.Rol;
+import com.sam.erp.usuarios.UsuarioJwtAuthenticationConverter;
 
 /**
  * Stateless security: the client logs in once at POST /api/auth/login, gets a
@@ -58,12 +56,12 @@ public class SecurityConfig {
 	/** Issuer written into, and required in, every token. */
 	public static final String JWT_ISSUER = "sam-erp";
 
-	/** Token claim that carries the user's role (SUPER_USER, ADMIN or USER). */
+	/** Token claim with the role at login time (informative: access uses the current role in the database). */
 	public static final String CLAIM_ROL = "rol";
 
 	@Bean
-	SecurityFilterChain securityFilterChain(HttpSecurity http, ProblemDetailSecurityHandler problemHandler)
-			throws Exception {
+	SecurityFilterChain securityFilterChain(HttpSecurity http, ProblemDetailSecurityHandler problemHandler,
+			UsuarioJwtAuthenticationConverter usuarioJwtConverter) throws Exception {
 		http
 				.csrf(csrf -> csrf.disable())
 				.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -75,7 +73,8 @@ public class SecurityConfig {
 						.requestMatchers("/api/**").hasRole(Rol.USER.name())
 						.anyRequest().authenticated())
 				.oauth2ResourceServer(rs -> rs
-						.jwt(Customizer.withDefaults())
+						// every request re-checks the account in the database (active? current role?)
+						.jwt(jwt -> jwt.jwtAuthenticationConverter(usuarioJwtConverter))
 						.authenticationEntryPoint(problemHandler)
 						.accessDeniedHandler(problemHandler))
 				.exceptionHandling(e -> e
@@ -119,18 +118,6 @@ public class SecurityConfig {
 		// Checks signature, expiry and that we issued the token.
 		decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(JWT_ISSUER));
 		return decoder;
-	}
-
-	/** Turns the "rol" claim into a Spring authority such as ROLE_ADMIN. */
-	@Bean
-	JwtAuthenticationConverter jwtAuthenticationConverter() {
-		JwtGrantedAuthoritiesConverter authorities = new JwtGrantedAuthoritiesConverter();
-		authorities.setAuthoritiesClaimName(CLAIM_ROL);
-		authorities.setAuthorityPrefix("ROLE_");
-
-		JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-		converter.setJwtGrantedAuthoritiesConverter(authorities);
-		return converter;
 	}
 
 	private static SecretKey signingKey(JwtProperties properties) {

@@ -26,4 +26,25 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		return problem;
 	}
 
+	@ExceptionHandler(RecursoNoEncontradoException.class)
+	ProblemDetail handleNoEncontrado(RecursoNoEncontradoException ex) {
+		return problema(HttpStatus.NOT_FOUND, "No encontrado", ex.getMessage());
+	}
+
+	@ExceptionHandler(ConflictoException.class)
+	ProblemDetail handleConflicto(ConflictoException ex) {
+		return problema(HttpStatus.CONFLICT, "Conflicto", ex.getMessage());
+	}
+
+	@ExceptionHandler(AccionNoPermitidaException.class)
+	ProblemDetail handleNoPermitida(AccionNoPermitidaException ex) {
+		return problema(HttpStatus.FORBIDDEN, "Acción no permitida", ex.getMessage());
+	}
+
+	private static ProblemDetail problema(HttpStatus status, String title, String detail) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
+		problem.setTitle(title);
+		return problem;
+	}
+
 }

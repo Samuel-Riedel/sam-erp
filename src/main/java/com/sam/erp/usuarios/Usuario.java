@@ -11,6 +11,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import org.hibernate.annotations.Generated;
+
 /**
  * An account that can log in. Never returned directly by the API: controllers
  * map it to {@link com.sam.erp.usuarios.dto.UsuarioResponse}, which has no
@@ -40,7 +42,8 @@ public class Usuario {
 	@Column(nullable = false)
 	private boolean activo = true;
 
-	/** Set by the database (DEFAULT now()). */
+	/** Set by the database (DEFAULT now()); Hibernate reads it back right after the insert. */
+	@Generated
 	@Column(name = "creado_en", nullable = false, insertable = false, updatable = false)
 	private OffsetDateTime creadoEn;
 
