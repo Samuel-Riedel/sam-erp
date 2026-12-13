@@ -41,7 +41,7 @@ import com.sam.erp.usuarios.UsuarioJwtAuthenticationConverter;
  * SUPER_USER includes everything ADMIN can do, and ADMIN includes everything
  * USER can do (see {@link #roleHierarchy()}). Access is checked at two levels:
  * <ul>
- * <li><b>By URL</b>, below: /api/sistema/** needs SUPER_USER, /api/usuarios/**
+ * <li><b>By URL</b>, below: the PWA files are public, /api/sistema/** needs SUPER_USER, /api/usuarios/**
  * needs ADMIN, any other /api/** needs USER (so every logged-in role).</li>
  * <li><b>By method</b>, for single actions inside a shared area, for example an
  * authorized stock adjustment: {@code @PreAuthorize("hasRole('ADMIN')")}.</li>
@@ -59,13 +59,26 @@ public class SecurityConfig {
 	/** Token claim with the role at login time (informative: access uses the current role in the database). */
 	public static final String CLAIM_ROL = "rol";
 
+	/** Static files of the PWA in src/main/resources/static, served without a token. */
+	static final String[] ARCHIVOS_PUBLICOS = { "/", "/index.html", "/css/**", "/js/**", "/img/**", "/favicon.ico" };
+
+	/** Everything (scripts, styles, API calls) only from this same server; no framing. */
+	static final String CONTENT_SECURITY_POLICY = "default-src 'self'; script-src 'self'; style-src 'self'; "
+			+ "img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; "
+			+ "form-action 'self'; frame-ancestors 'none'";
+
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http, ProblemDetailSecurityHandler problemHandler,
 			UsuarioJwtAuthenticationConverter usuarioJwtConverter) throws Exception {
 		http
 				.csrf(csrf -> csrf.disable())
 				.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+				// The PWA only runs our own files: no inline or third-party scripts, so an
+				// injected <script> cannot run even if some text slipped through as HTML.
+				.headers(h -> h.contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY)))
 				.authorizeHttpRequests(auth -> auth
+						// The app's own files (login screen, CSS, JS, icons) hold no data: public.
+						.requestMatchers(ARCHIVOS_PUBLICOS).permitAll()
 						.requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
 						.requestMatchers("/error").permitAll()
 						.requestMatchers("/api/sistema/**").hasRole(Rol.SUPER_USER.name())

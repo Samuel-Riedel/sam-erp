@@ -1,0 +1,13 @@
+{
+  "name": "sam-erp-frontend",
+  "private": true,
+  "description": "Builds the Tailwind CSS for the PWA. The output (src/main/resources/static/css/app.css) is committed, so Maven and Docker builds need no Node.",
+  "scripts": {
+    "css": "tailwindcss -i src/main/frontend/app.css -o src/main/resources/static/css/app.css --minify",
+    "css:watch": "tailwindcss -i src/main/frontend/app.css -o src/main/resources/static/css/app.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "tailwindcss": "4.3.5"
+  }
+}

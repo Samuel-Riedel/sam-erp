@@ -1,0 +1,29 @@
+/*
+ * Tailwind entry point for the SAM PWA.
+ * Build: npm run css   (writes src/main/resources/static/css/app.css, which is committed)
+ * Tailwind scans the HTML and JS in static/ for the classes it uses.
+ */
+@import "tailwindcss" source(none);
+@source "../resources/static";
+
+@theme {
+  /* SAM brand: fresh teal, as in cleaning products */
+  --color-marca-50: #effdfa;
+  --color-marca-100: #c8f8ee;
+  --color-marca-500: #14b8a6;
+  --color-marca-600: #0d9488;
+  --color-marca-700: #0f766e;
+  --color-marca-800: #115e59;
+  --color-marca-900: #134e4a;
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+}
+
+@layer components {
+  /* Navigation link (sidebar and bottom bar); the active one gets aria-current="page" */
+  .nav-link[aria-current="page"] { @apply text-marca-700 bg-marca-50; }
+  .nav-link[aria-current="page"] svg { @apply text-marca-600; }
+}
