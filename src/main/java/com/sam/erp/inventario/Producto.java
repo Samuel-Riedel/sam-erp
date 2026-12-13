@@ -1,0 +1,119 @@
+package com.sam.erp.inventario;
+
+import java.time.OffsetDateTime;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+import org.hibernate.annotations.Generated;
+
+/**
+ * A product in the catalogue and its current stock.
+ *
+ * <p>{@code stockActual} has no setter on purpose: stock only changes through a
+ * stock movement that also writes the kardex, inside one transaction (business
+ * rules 2 and 3). That logic arrives with InventarioService in task 3.3.
+ */
+@Entity
+@Table(name = "productos")
+public class Producto {
+
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Long id;
+
+	/** PROD-0001, PROD-0002, ... computed by the database from the id; read back after insert. */
+	@Generated
+	@Column(name = "codigo_sku", insertable = false, updatable = false, length = 20)
+	private String codigoSku;
+
+	@Column(nullable = false, length = 150)
+	private String nombre;
+
+	@Column(length = 100)
+	private String presentacion;
+
+	@Column(name = "stock_actual", nullable = false)
+	private int stockActual;
+
+	@Column(name = "stock_minimo", nullable = false)
+	private int stockMinimo;
+
+	@Column(nullable = false)
+	private boolean activo = true;
+
+	/** Set by the database (DEFAULT now()). */
+	@Generated
+	@Column(name = "creado_en", nullable = false, insertable = false, updatable = false)
+	private OffsetDateTime creadoEn;
+
+	protected Producto() {
+		// for JPA
+	}
+
+	/** New products always start with zero stock; stock enters through an ENTRADA movement. */
+	public Producto(String nombre, String presentacion, int stockMinimo) {
+		this.nombre = nombre;
+		this.presentacion = presentacion;
+		this.stockMinimo = stockMinimo;
+		this.stockActual = 0;
+	}
+
+	/** True when stock is at or below the minimum (low-stock alert). */
+	public boolean isStockBajo() {
+		return stockActual <= stockMinimo;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public String getCodigoSku() {
+		return codigoSku;
+	}
+
+	public String getNombre() {
+		return nombre;
+	}
+
+	public void setNombre(String nombre) {
+		this.nombre = nombre;
+	}
+
+	public String getPresentacion() {
+		return presentacion;
+	}
+
+	public void setPresentacion(String presentacion) {
+		this.presentacion = presentacion;
+	}
+
+	public int getStockActual() {
+		return stockActual;
+	}
+
+	public int getStockMinimo() {
+		return stockMinimo;
+	}
+
+	public void setStockMinimo(int stockMinimo) {
+		this.stockMinimo = stockMinimo;
+	}
+
+	public boolean isActivo() {
+		return activo;
+	}
+
+	public void setActivo(boolean activo) {
+		this.activo = activo;
+	}
+
+	public OffsetDateTime getCreadoEn() {
+		return creadoEn;
+	}
+
+}
