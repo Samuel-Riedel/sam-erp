@@ -14,9 +14,9 @@ import org.hibernate.annotations.Generated;
 /**
  * A product in the catalogue and its current stock.
  *
- * <p>{@code stockActual} has no setter on purpose: stock only changes through a
- * stock movement that also writes the kardex, inside one transaction (business
- * rules 2 and 3). That logic arrives with InventarioService in task 3.3.
+ * <p>{@code stockActual} has no public setter on purpose: stock only changes
+ * through a stock movement that also writes the kardex, inside one transaction
+ * (business rules 2 and 3), via {@link InventarioService#registrarMovimiento}.
  */
 @Entity
 @Table(name = "productos")
@@ -61,6 +61,27 @@ public class Producto {
 		this.presentacion = presentacion;
 		this.stockMinimo = stockMinimo;
 		this.stockActual = 0;
+	}
+
+	/**
+	 * Adds stock. Only {@link InventarioService} calls this, inside the same
+	 * transaction that writes the ENTRADA to the kardex.
+	 */
+	void sumarStock(int cantidad) {
+		this.stockActual = Math.addExact(this.stockActual, cantidad);
+	}
+
+	/**
+	 * Takes stock out (business rule 2). Only {@link InventarioService} calls this,
+	 * with the row locked, inside the same transaction that writes the SALIDA.
+	 *
+	 * @throws InsufficientStockException if there is less stock than requested
+	 */
+	void restarStock(int cantidad) {
+		if (cantidad > this.stockActual) {
+			throw new InsufficientStockException(codigoSku, this.stockActual, cantidad);
+		}
+		this.stockActual -= cantidad;
 	}
 
 	/** True when stock is at or below the minimum (low-stock alert). */

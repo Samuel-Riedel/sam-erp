@@ -26,6 +26,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		return problem;
 	}
 
+	@ExceptionHandler(SolicitudInvalidaException.class)
+	ProblemDetail handleSolicitudInvalida(SolicitudInvalidaException ex) {
+		return problema(HttpStatus.BAD_REQUEST, "Solicitud no válida", ex.getMessage());
+	}
+
 	@ExceptionHandler(RecursoNoEncontradoException.class)
 	ProblemDetail handleNoEncontrado(RecursoNoEncontradoException ex) {
 		return problema(HttpStatus.NOT_FOUND, "No encontrado", ex.getMessage());

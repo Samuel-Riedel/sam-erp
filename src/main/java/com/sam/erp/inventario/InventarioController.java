@@ -5,8 +5,11 @@ import java.util.List;
 
 import jakarta.validation.Valid;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -18,14 +21,17 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.sam.erp.inventario.dto.ActualizarProductoRequest;
 import com.sam.erp.inventario.dto.CrearProductoRequest;
+import com.sam.erp.inventario.dto.MovimientoResponse;
 import com.sam.erp.inventario.dto.ProductoResponse;
+import com.sam.erp.inventario.dto.RegistrarMovimientoRequest;
 
 /**
- * Product catalogue. Every logged-in role can look at products; only ADMIN and
- * SUPER_USER create or edit them (decided with the owner, 2026-12-13).
+ * Product catalogue and stock movements. Every logged-in role can look at
+ * products and record entries and exits; only ADMIN and SUPER_USER create or
+ * edit products (decided with the owner, 2026-12-13).
  */
 @RestController
-@RequestMapping("/api/productos")
+@RequestMapping("/api")
 public class InventarioController {
 
 	private final InventarioService inventarioService;
@@ -41,7 +47,7 @@ public class InventarioController {
 	 * @param stockBajo        only products at or below their minimum stock
 	 * @param incluirInactivos also deactivated products
 	 */
-	@GetMapping
+	@GetMapping("/productos")
 	public List<ProductoResponse> buscar(
 			@RequestParam(required = false) String q,
 			@RequestParam(defaultValue = "false") boolean stockBajo,
@@ -49,13 +55,13 @@ public class InventarioController {
 		return inventarioService.buscarProductos(q, stockBajo, incluirInactivos);
 	}
 
-	@GetMapping("/{id}")
+	@GetMapping("/productos/{id}")
 	public ProductoResponse obtener(@PathVariable Long id) {
 		return inventarioService.obtenerProducto(id);
 	}
 
 	/** Creates a product with stock 0: 201 + Location. */
-	@PostMapping
+	@PostMapping("/productos")
 	@PreAuthorize("hasRole('ADMIN')")
 	public ResponseEntity<ProductoResponse> crear(@Valid @RequestBody CrearProductoRequest request) {
 		ProductoResponse creado = inventarioService.crearProducto(request);
@@ -63,10 +69,22 @@ public class InventarioController {
 	}
 
 	/** Replaces name, presentation, minimum stock and active flag. Never touches stock. */
-	@PutMapping("/{id}")
+	@PutMapping("/productos/{id}")
 	@PreAuthorize("hasRole('ADMIN')")
 	public ProductoResponse actualizar(@PathVariable Long id, @Valid @RequestBody ActualizarProductoRequest request) {
 		return inventarioService.actualizarProducto(id, request);
+	}
+
+	/**
+	 * Records a stock entry or exit (every logged-in role). The user is taken
+	 * from the token. Not enough stock: 400. Returns 201 with the movement and
+	 * the resulting stock.
+	 */
+	@PostMapping("/inventario/movimientos")
+	public ResponseEntity<MovimientoResponse> registrarMovimiento(
+			@Valid @RequestBody RegistrarMovimientoRequest request, @AuthenticationPrincipal Jwt jwt) {
+		MovimientoResponse movimiento = inventarioService.registrarMovimiento(request, jwt.getSubject());
+		return ResponseEntity.status(HttpStatus.CREATED).body(movimiento);
 	}
 
 }

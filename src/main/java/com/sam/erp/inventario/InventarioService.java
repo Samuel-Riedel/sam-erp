@@ -1,5 +1,7 @@
 package com.sam.erp.inventario;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 
@@ -7,21 +9,89 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.sam.erp.config.RecursoNoEncontradoException;
+import com.sam.erp.config.SolicitudInvalidaException;
+import com.sam.erp.inventario.MovimientoRepository.DatosRecompraCliente;
 import com.sam.erp.inventario.dto.ActualizarProductoRequest;
 import com.sam.erp.inventario.dto.CrearProductoRequest;
+import com.sam.erp.inventario.dto.MovimientoResponse;
 import com.sam.erp.inventario.dto.ProductoResponse;
+import com.sam.erp.inventario.dto.RegistrarMovimientoRequest;
+import com.sam.erp.usuarios.Usuario;
+import com.sam.erp.usuarios.UsuarioRepository;
 
 /**
- * Product catalogue (task 3.2). Stock movements and repurchase reminders are
- * added in task 3.3.
+ * Product catalogue and stock movements: the core of business rules 2, 3 and 4.
  */
 @Service
 public class InventarioService {
 
 	private final ProductoRepository productoRepository;
+	private final MovimientoRepository movimientoRepository;
+	private final UsuarioRepository usuarioRepository;
+	private final Clock clock;
 
-	public InventarioService(ProductoRepository productoRepository) {
+	public InventarioService(ProductoRepository productoRepository, MovimientoRepository movimientoRepository,
+			UsuarioRepository usuarioRepository, Clock clock) {
 		this.productoRepository = productoRepository;
+		this.movimientoRepository = movimientoRepository;
+		this.usuarioRepository = usuarioRepository;
+		this.clock = clock;
+	}
+
+	/**
+	 * Records a stock entry or exit as one all-or-nothing transaction:
+	 * <ol>
+	 * <li>locks the product row (SELECT ... FOR UPDATE), so two simultaneous
+	 * sales of the same product run one after the other, never interleaved;</li>
+	 * <li>checks the stock and updates it (a SALIDA can never leave it negative);</li>
+	 * <li>on a SALIDA to a customer, closes that customer's open reminders for this
+	 * product and sets the next repurchase date = today in Honduras + the
+	 * customer's cycle in days;</li>
+	 * <li>writes the movement to the kardex, signed by the logged-in user.</li>
+	 * </ol>
+	 * If any step fails, nothing is saved.
+	 *
+	 * @param username the logged-in user (from the token, never from the request body)
+	 */
+	@Transactional
+	public MovimientoResponse registrarMovimiento(RegistrarMovimientoRequest request, String username) {
+		Usuario usuario = usuarioRepository.findByUsername(username)
+				.orElseThrow(() -> new RecursoNoEncontradoException("No existe el usuario " + username + "."));
+
+		Producto producto = productoRepository.findByIdForUpdate(request.productoId())
+				.orElseThrow(() -> new RecursoNoEncontradoException(
+						"No existe el producto con id " + request.productoId() + "."));
+		if (!producto.isActivo()) {
+			throw new SolicitudInvalidaException(
+					"El producto " + producto.getCodigoSku() + " está desactivado: no admite movimientos.");
+		}
+
+		DatosRecompraCliente cliente = null;
+		if (request.clienteId() != null) {
+			cliente = movimientoRepository.buscarDatosRecompraCliente(request.clienteId())
+					.orElseThrow(() -> new RecursoNoEncontradoException(
+							"No existe el cliente con id " + request.clienteId() + "."));
+			if (!cliente.getActivo()) {
+				throw new SolicitudInvalidaException("El cliente con id " + request.clienteId() + " está desactivado.");
+			}
+		}
+
+		LocalDate fechaProximaRecompra = null;
+		switch (request.tipoMovimiento()) {
+			case ENTRADA -> producto.sumarStock(request.cantidad());
+			case SALIDA -> {
+				producto.restarStock(request.cantidad()); // throws InsufficientStockException -> 400
+				if (cliente != null) {
+					movimientoRepository.cerrarAlertasPendientes(request.clienteId(), producto.getId());
+					fechaProximaRecompra = LocalDate.now(clock).plusDays(cliente.getFrecuenciaRecompraDias());
+				}
+			}
+		}
+
+		MovimientoInventario movimiento = movimientoRepository.saveAndFlush(new MovimientoInventario(
+				producto, request.clienteId(), usuario, request.tipoMovimiento(), request.cantidad(),
+				limpiar(request.motivo()), fechaProximaRecompra));
+		return MovimientoResponse.from(movimiento);
 	}
 
 	/**
