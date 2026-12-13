@@ -39,6 +39,13 @@ class FlywayMigrationTests {
 	}
 
 	@Test
+	void loadsNoTestDataOutsideTheDevProfile() {
+		Integer users = jdbcTemplate.queryForObject("SELECT count(*) FROM usuarios", Integer.class);
+
+		assertThat(users).isZero();
+	}
+
+	@Test
 	void installsTheImmutableKardexTrigger() {
 		Integer triggers = jdbcTemplate.queryForObject(
 				"SELECT count(*) FROM pg_trigger WHERE tgname = 'trg_movimientos_inmutables'",

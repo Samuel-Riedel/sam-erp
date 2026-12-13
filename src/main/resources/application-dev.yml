@@ -1,0 +1,5 @@
+# Development profile: real schema migrations plus the test data in db/seed-dev.
+# Never activate this profile in production.
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/seed-dev
