@@ -13,6 +13,7 @@ import {
 	ApiError, EVENTO_SESION_EXPIRADA, cerrarSesion, iniciarSesion, leerSesion, refrescarUsuario,
 } from './api.js';
 import { iniciarReloj } from './honduras.js';
+import { pintarPanelRecompras } from './inicio.js';
 
 /** Role hierarchy (business rule 6): SUPER_USER > ADMIN > USER. */
 const NIVEL_ROL = { USER: 1, ADMIN: 2, SUPER_USER: 3 };
@@ -192,18 +193,20 @@ function mostrarSeccionActual() {
 	pintarSeccion(seccion);
 }
 
-/** Placeholder content; each screen is connected to the API in its own task (5.2 – 5.4). */
 function pintarSeccion(seccion) {
 	const contenido = $('contenido');
 	contenido.replaceChildren();
 
 	if (seccion.id === 'inicio') {
 		const saludo = document.createElement('h2');
-		saludo.className = 'text-xl font-semibold text-slate-900';
+		saludo.className = 'mb-4 text-xl font-semibold text-slate-900';
 		saludo.textContent = `Hola, ${primerNombre(usuario.nombre)}`;
 		contenido.append(saludo);
+		pintarPanelRecompras(contenido);
+		return;
 	}
 
+	// Placeholder; each screen is connected to the API in its own task (5.3, 5.4).
 	const tarjeta = document.createElement('section');
 	tarjeta.className = 'mt-4 rounded-2xl bg-white p-6 text-slate-600 shadow-sm ring-1 ring-slate-200';
 	const titulo = document.createElement('h3');

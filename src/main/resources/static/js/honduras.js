@@ -35,6 +35,15 @@ export function fechaHora(valor) {
 }
 
 /**
+ * "29/11/2026" for a calendar date from the API ("2026-11-29"). Read straight
+ * from the text: a date has no time zone, so it must not go through Date.
+ */
+export function fechaCorta(fechaIso) {
+	const [anio, mes, dia] = String(fechaIso).split('-');
+	return `${dia}/${mes}/${anio}`;
+}
+
+/**
  * Keeps every element with data-hn-fecha / data-hn-hora showing the current
  * Honduras date and time, updated every few seconds.
  */
