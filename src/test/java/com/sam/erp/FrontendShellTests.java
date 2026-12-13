@@ -8,14 +8,25 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** Task 5.1: the PWA files are public, the data behind them is not. */
+/** Tasks 5.1 and 5.5: the PWA files are public and installable, the data behind them is not. */
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -60,6 +71,53 @@ class FrontendShellTests {
 	@Test
 	void unknownPathsOutsideTheAppAreNotPublic() throws Exception {
 		mvc.perform(get("/application.yml")).andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void manifestIsPublicAndAllItsIconsExist() throws Exception {
+		String manifest = mvc.perform(get("/manifest.json"))
+				.andExpect(status().isOk())
+				.andExpect(content().contentTypeCompatibleWith("application/json"))
+				.andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+		List<String> iconos = com.jayway.jsonpath.JsonPath.read(manifest, "$.icons[*].src");
+		assertThat(iconos).contains("/img/icono-192.png", "/img/icono-512.png", "/img/icono-maskable-512.png");
+		for (String icono : iconos) {
+			mvc.perform(get(icono)).andExpect(status().isOk());
+		}
+		mvc.perform(get("/img/apple-touch-icon.png")).andExpect(status().isOk());
+		mvc.perform(get("/index.html"))
+				.andExpect(content().string(containsString("rel=\"manifest\" href=\"/manifest.json\"")))
+				.andExpect(content().string(containsString("rel=\"apple-touch-icon\"")));
+	}
+
+	/**
+	 * The service worker saves a fixed list of files when it installs. If one of them is missing the whole
+	 * install fails, and a new JS module left out of the list would break the app without internet.
+	 */
+	@Test
+	void serviceWorkerIsPublicAndCachesEveryAppFile() throws Exception {
+		String sw = mvc.perform(get("/sw.js"))
+				.andExpect(status().isOk())
+				.andExpect(content().contentTypeCompatibleWith("text/javascript"))
+				.andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+		String lista = sw.substring(sw.indexOf("const ARCHIVOS = ["), sw.indexOf("];", sw.indexOf("const ARCHIVOS = [")));
+		List<String> guardados = new ArrayList<>();
+		Matcher ruta = Pattern.compile("'(/[^']*)'").matcher(lista);
+		while (ruta.find()) {
+			guardados.add(ruta.group(1));
+		}
+		assertThat(guardados).contains("/", "/index.html", "/manifest.json", "/css/app.css");
+		for (String archivo : guardados) {
+			mvc.perform(get(archivo)).andExpect(status().isOk());
+		}
+
+		Resource[] modulos = new PathMatchingResourcePatternResolver().getResources("classpath:static/js/*.js");
+		assertThat(modulos).isNotEmpty();
+		assertThat(guardados).containsAll(Arrays.stream(modulos).map(m -> "/js/" + m.getFilename()).toList());
+
+		// Data is never cached: stock and customers always come live from the server.
+		assertThat(sw).contains("url.pathname.startsWith('/api/')");
 	}
 
 }

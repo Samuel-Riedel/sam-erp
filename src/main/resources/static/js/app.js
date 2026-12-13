@@ -49,7 +49,21 @@ window.addEventListener(EVENTO_SESION_EXPIRADA, () => mostrarLogin('Su sesión t
 window.addEventListener('hashchange', mostrarSeccionActual);
 $('form-login').addEventListener('submit', alEnviarLogin);
 document.querySelectorAll('[data-accion="salir"]').forEach((boton) => boton.addEventListener('click', salir));
+registrarServiceWorker();
 arrancar();
+
+/**
+ * Installable app + screen without internet (see /sw.js). Browsers only allow it on
+ * HTTPS or localhost: on http://<LAN IP> it is skipped and the app works as a normal page.
+ */
+function registrarServiceWorker() {
+	if (!('serviceWorker' in navigator) || !window.isSecureContext) {
+		return;
+	}
+	navigator.serviceWorker.register('/sw.js').catch((error) => {
+		console.warn('SAM: no se pudo activar el modo sin conexión', error);
+	});
+}
 
 async function arrancar() {
 	const sesion = leerSesion();

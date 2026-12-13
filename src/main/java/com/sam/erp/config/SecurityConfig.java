@@ -59,8 +59,12 @@ public class SecurityConfig {
 	/** Token claim with the role at login time (informative: access uses the current role in the database). */
 	public static final String CLAIM_ROL = "rol";
 
-	/** Static files of the PWA in src/main/resources/static, served without a token. */
-	static final String[] ARCHIVOS_PUBLICOS = { "/", "/index.html", "/css/**", "/js/**", "/img/**", "/favicon.ico" };
+	/**
+	 * Static files of the PWA in src/main/resources/static, served without a token. The manifest and the
+	 * service worker must be public too: the browser fetches them without the app's token.
+	 */
+	static final String[] ARCHIVOS_PUBLICOS = { "/", "/index.html", "/manifest.json", "/sw.js", "/css/**", "/js/**",
+			"/img/**", "/favicon.ico" };
 
 	/** Everything (scripts, styles, API calls) only from this same server; no framing. */
 	static final String CONTENT_SECURITY_POLICY = "default-src 'self'; script-src 'self'; style-src 'self'; "
