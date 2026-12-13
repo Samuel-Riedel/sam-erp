@@ -11,7 +11,7 @@ import org.testcontainers.utility.DockerImageName;
  * touch the homelab database. Same major version as the homelab and production (16).
  */
 @TestConfiguration(proxyBeanMethods = false)
-class TestcontainersConfiguration {
+public class TestcontainersConfiguration {
 
 	@Bean
 	@ServiceConnection

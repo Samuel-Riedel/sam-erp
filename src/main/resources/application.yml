@@ -26,3 +26,9 @@ spring:
 
   jackson:
     time-zone: America/Tegucigalpa
+
+sam:
+  jwt:
+    # Base64 key, at least 32 bytes. Comes from .env or the environment.
+    secret: ${JWT_SECRET}
+    expiracion: 12h

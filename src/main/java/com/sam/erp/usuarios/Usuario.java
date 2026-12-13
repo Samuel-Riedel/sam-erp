@@ -1,0 +1,90 @@
+package com.sam.erp.usuarios;
+
+import java.time.OffsetDateTime;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+/**
+ * An account that can log in. Never returned directly by the API: controllers
+ * map it to {@link com.sam.erp.usuarios.dto.UsuarioResponse}, which has no
+ * password hash.
+ */
+@Entity
+@Table(name = "usuarios")
+public class Usuario {
+
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Long id;
+
+	@Column(nullable = false, length = 100)
+	private String nombre;
+
+	@Column(nullable = false, unique = true, length = 50)
+	private String username;
+
+	@Column(name = "password_hash", nullable = false)
+	private String passwordHash;
+
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false, length = 20)
+	private Rol rol;
+
+	@Column(nullable = false)
+	private boolean activo = true;
+
+	/** Set by the database (DEFAULT now()). */
+	@Column(name = "creado_en", nullable = false, insertable = false, updatable = false)
+	private OffsetDateTime creadoEn;
+
+	protected Usuario() {
+		// for JPA
+	}
+
+	public Usuario(String nombre, String username, String passwordHash, Rol rol) {
+		this.nombre = nombre;
+		this.username = username;
+		this.passwordHash = passwordHash;
+		this.rol = rol;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public String getNombre() {
+		return nombre;
+	}
+
+	public String getUsername() {
+		return username;
+	}
+
+	public String getPasswordHash() {
+		return passwordHash;
+	}
+
+	public Rol getRol() {
+		return rol;
+	}
+
+	public boolean isActivo() {
+		return activo;
+	}
+
+	public void setActivo(boolean activo) {
+		this.activo = activo;
+	}
+
+	public OffsetDateTime getCreadoEn() {
+		return creadoEn;
+	}
+
+}

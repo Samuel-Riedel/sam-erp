@@ -36,6 +36,11 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-security</artifactId>
 		</dependency>
+		<dependency>
+			<!-- JWT login tokens (signed and checked with a shared secret) -->
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+		</dependency>
 
 		<!-- Persistence: JPA + PostgreSQL + Flyway migrations -->
 		<dependency>
@@ -74,6 +79,11 @@
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security-oauth2-resource-server-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-data-jpa-test</artifactId>
 			<scope>test</scope>
 		</dependency>
@@ -107,8 +117,12 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 				<configuration>
-					<!-- ./mvnw spring-boot:run also runs on Honduras time -->
+					<!-- ./mvnw spring-boot:run runs on Honduras time with the dev profile
+					     (test data from db/seed-dev). The packaged jar never uses dev. -->
 					<jvmArguments>-Duser.timezone=America/Tegucigalpa</jvmArguments>
+					<profiles>
+						<profile>dev</profile>
+					</profiles>
 				</configuration>
 			</plugin>
 			<plugin>
