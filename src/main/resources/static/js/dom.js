@@ -3,6 +3,28 @@
  * parsed as HTML, so data from the server can never inject markup or scripts.
  */
 
+let temporizadorAviso = null;
+
+/**
+ * Shows a short message at the bottom of the screen for a few seconds
+ * (e.g. "Salida registrada"). Screen readers announce it too.
+ *
+ * @param {'ok'|'error'} tipo
+ */
+export function avisar(texto, tipo = 'ok') {
+	let caja = document.getElementById('aviso');
+	if (!caja) {
+		caja = el('div', { id: 'aviso', role: 'status', 'aria-live': 'polite' });
+		document.body.append(caja);
+	}
+	caja.className = 'fixed inset-x-4 bottom-20 z-50 mx-auto max-w-md rounded-xl px-4 py-3 text-sm font-medium '
+		+ 'shadow-lg md:bottom-6 ' + (tipo === 'error' ? 'bg-red-700 text-white' : 'bg-slate-900 text-white');
+	caja.textContent = texto;
+	caja.hidden = false;
+	clearTimeout(temporizadorAviso);
+	temporizadorAviso = setTimeout(() => { caja.hidden = true; }, 4000);
+}
+
 /**
  * el('p', 'text-sm', 'Hola ', el('b', null, nombre))
  *

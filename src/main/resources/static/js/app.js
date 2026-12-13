@@ -14,6 +14,8 @@ import {
 } from './api.js';
 import { iniciarReloj } from './honduras.js';
 import { pintarPanelRecompras } from './inicio.js';
+import { pintarInventario } from './inventario.js';
+import { pintarKardex } from './kardex.js';
 
 /** Role hierarchy (business rule 6): SUPER_USER > ADMIN > USER. */
 const NIVEL_ROL = { USER: 1, ADMIN: 2, SUPER_USER: 3 };
@@ -175,8 +177,10 @@ function mostrarSeccionActual() {
 	if (!usuario) {
 		return;
 	}
-	const pedida = location.hash.replace(/^#\/?/, '');
+	// "#/kardex?producto=3" -> section "kardex", parameters {producto: "3"}
+	const [pedida, consulta = ''] = location.hash.replace(/^#\/?/, '').split('?');
 	const seccion = seccionesVisibles().find((s) => s.id === pedida) ?? SECCIONES[0];
+	const parametros = new URLSearchParams(pedida === seccion.id ? consulta : '');
 	if (pedida !== seccion.id) {
 		history.replaceState(null, '', `#/${seccion.id}`);
 	}
@@ -190,12 +194,21 @@ function mostrarSeccionActual() {
 	});
 	$('titulo-seccion').textContent = seccion.titulo;
 	document.title = `${seccion.titulo} · SAM`;
-	pintarSeccion(seccion);
+	pintarSeccion(seccion, parametros);
 }
 
-function pintarSeccion(seccion) {
+function pintarSeccion(seccion, parametros) {
 	const contenido = $('contenido');
 	contenido.replaceChildren();
+
+	if (seccion.id === 'inventario') {
+		pintarInventario(contenido);
+		return;
+	}
+	if (seccion.id === 'kardex') {
+		pintarKardex(contenido, parametros);
+		return;
+	}
 
 	if (seccion.id === 'inicio') {
 		const saludo = document.createElement('h2');
@@ -206,7 +219,7 @@ function pintarSeccion(seccion) {
 		return;
 	}
 
-	// Placeholder; each screen is connected to the API in its own task (5.3, 5.4).
+	// Placeholder; Clientes is connected in task 5.4, Usuarios later.
 	const tarjeta = document.createElement('section');
 	tarjeta.className = 'mt-4 rounded-2xl bg-white p-6 text-slate-600 shadow-sm ring-1 ring-slate-200';
 	const titulo = document.createElement('h3');

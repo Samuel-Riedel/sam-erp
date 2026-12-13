@@ -43,6 +43,21 @@ export function fechaCorta(fechaIso) {
 	return `${dia}/${mes}/${anio}`;
 }
 
+const formatoIso = new Intl.DateTimeFormat('en-CA', {
+	timeZone: ZONA_HONDURAS, year: 'numeric', month: '2-digit', day: '2-digit',
+});
+
+/** Today's date in Honduras as "2026-12-13", whatever the device's time zone. */
+export function hoyHonduras() {
+	return formatoIso.format(new Date());
+}
+
+/** "2026-12-13" + 30 -> "2027-01-12" (pure calendar arithmetic, no time zones involved). */
+export function sumarDias(fechaIso, dias) {
+	const [anio, mes, dia] = fechaIso.split('-').map(Number);
+	return new Date(Date.UTC(anio, mes - 1, dia + dias)).toISOString().slice(0, 10);
+}
+
 /**
  * Keeps every element with data-hn-fecha / data-hn-hora showing the current
  * Honduras date and time, updated every few seconds.

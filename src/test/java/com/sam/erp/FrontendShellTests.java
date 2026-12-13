@@ -43,6 +43,8 @@ class FrontendShellTests {
 		mvc.perform(get("/js/honduras.js")).andExpect(status().isOk());
 		mvc.perform(get("/js/inicio.js")).andExpect(status().isOk());
 		mvc.perform(get("/js/dom.js")).andExpect(status().isOk());
+		mvc.perform(get("/js/inventario.js")).andExpect(status().isOk());
+		mvc.perform(get("/js/kardex.js")).andExpect(status().isOk());
 		mvc.perform(get("/css/app.css")).andExpect(status().isOk());
 		mvc.perform(get("/img/icono.svg")).andExpect(status().isOk());
 		mvc.perform(head("/index.html")).andExpect(status().isOk());
