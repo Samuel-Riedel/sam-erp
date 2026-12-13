@@ -10,9 +10,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.sam.erp.clientes.Cliente;
+import com.sam.erp.clientes.ClienteRepository;
 import com.sam.erp.config.RecursoNoEncontradoException;
 import com.sam.erp.config.SolicitudInvalidaException;
-import com.sam.erp.inventario.MovimientoRepository.DatosRecompraCliente;
 import com.sam.erp.inventario.dto.ActualizarProductoRequest;
 import com.sam.erp.inventario.dto.CrearProductoRequest;
 import com.sam.erp.inventario.dto.KardexItemResponse;
@@ -33,16 +34,19 @@ public class InventarioService {
 	private final ProductoRepository productoRepository;
 	private final MovimientoRepository movimientoRepository;
 	private final UsuarioRepository usuarioRepository;
+	private final ClienteRepository clienteRepository;
 	private final InventarioConsultas consultas;
 	private final Clock clock;
 	private final int diasAnticipacionRecompra;
 
 	public InventarioService(ProductoRepository productoRepository, MovimientoRepository movimientoRepository,
-			UsuarioRepository usuarioRepository, InventarioConsultas consultas, Clock clock,
+			UsuarioRepository usuarioRepository, ClienteRepository clienteRepository, InventarioConsultas consultas,
+			Clock clock,
 			@Value("${sam.recompras.dias-anticipacion:5}") int diasAnticipacionRecompra) {
 		this.productoRepository = productoRepository;
 		this.movimientoRepository = movimientoRepository;
 		this.usuarioRepository = usuarioRepository;
+		this.clienteRepository = clienteRepository;
 		this.consultas = consultas;
 		this.clock = clock;
 		this.diasAnticipacionRecompra = diasAnticipacionRecompra;
@@ -123,13 +127,14 @@ public class InventarioService {
 					"El producto " + producto.getCodigoSku() + " está desactivado: no admite movimientos.");
 		}
 
-		DatosRecompraCliente cliente = null;
+		Cliente cliente = null;
 		if (request.clienteId() != null) {
-			cliente = movimientoRepository.buscarDatosRecompraCliente(request.clienteId())
+			cliente = clienteRepository.findById(request.clienteId())
 					.orElseThrow(() -> new RecursoNoEncontradoException(
 							"No existe el cliente con id " + request.clienteId() + "."));
-			if (!cliente.getActivo()) {
-				throw new SolicitudInvalidaException("El cliente con id " + request.clienteId() + " está desactivado.");
+			if (!cliente.isActivo()) {
+				throw new SolicitudInvalidaException(
+						"El cliente " + cliente.getCodigoCliente() + " está desactivado.");
 			}
 		}
 
@@ -139,14 +144,14 @@ public class InventarioService {
 			case SALIDA -> {
 				producto.restarStock(request.cantidad()); // throws InsufficientStockException -> 400
 				if (cliente != null) {
-					movimientoRepository.cerrarAlertasPendientes(request.clienteId(), producto.getId());
+					movimientoRepository.cerrarAlertasPendientes(cliente.getId(), producto.getId());
 					fechaProximaRecompra = LocalDate.now(clock).plusDays(cliente.getFrecuenciaRecompraDias());
 				}
 			}
 		}
 
 		MovimientoInventario movimiento = movimientoRepository.saveAndFlush(new MovimientoInventario(
-				producto, request.clienteId(), usuario, request.tipoMovimiento(), request.cantidad(),
+				producto, cliente, usuario, request.tipoMovimiento(), request.cantidad(),
 				limpiar(request.motivo()), fechaProximaRecompra));
 		return MovimientoResponse.from(movimiento);
 	}

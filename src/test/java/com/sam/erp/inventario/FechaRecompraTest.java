@@ -18,6 +18,9 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import com.sam.erp.clientes.Cliente;
+import com.sam.erp.clientes.ClienteRepository;
+import com.sam.erp.clientes.TipoCliente;
 import com.sam.erp.inventario.dto.MovimientoResponse;
 import com.sam.erp.inventario.dto.RegistrarMovimientoRequest;
 import com.sam.erp.usuarios.Rol;
@@ -36,6 +39,7 @@ class FechaRecompraTest {
 	private final ProductoRepository productoRepository = mock(ProductoRepository.class);
 	private final MovimientoRepository movimientoRepository = mock(MovimientoRepository.class);
 	private final UsuarioRepository usuarioRepository = mock(UsuarioRepository.class);
+	private final ClienteRepository clienteRepository = mock(ClienteRepository.class);
 
 	/**
 	 * @param instanteUtc  moment of the sale, in UTC
@@ -83,7 +87,7 @@ class FechaRecompraTest {
 	// --- helpers -------------------------------------------------------------------
 
 	private InventarioService servicioEn(Instant ahora) {
-		return new InventarioService(productoRepository, movimientoRepository, usuarioRepository,
+		return new InventarioService(productoRepository, movimientoRepository, usuarioRepository, clienteRepository,
 				mock(InventarioConsultas.class), Clock.fixed(ahora, HONDURAS), 5);
 	}
 
@@ -97,18 +101,9 @@ class FechaRecompraTest {
 		when(usuarioRepository.findByUsername("maria"))
 				.thenReturn(Optional.of(new Usuario("María", "maria", "{noop}x", Rol.USER)));
 		when(productoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(producto));
-		when(movimientoRepository.buscarDatosRecompraCliente(7L)).thenReturn(Optional.of(
-				new MovimientoRepository.DatosRecompraCliente() {
-					@Override
-					public Integer getFrecuenciaRecompraDias() {
-						return ciclo;
-					}
-
-					@Override
-					public Boolean getActivo() {
-						return true;
-					}
-				}));
+		Cliente cliente = new Cliente("Juan Pérez", null, TipoCliente.DETALLE, ciclo, null, null);
+		ReflectionTestUtils.setField(cliente, "id", 7L);
+		when(clienteRepository.findById(7L)).thenReturn(Optional.of(cliente));
 		when(movimientoRepository.saveAndFlush(any(MovimientoInventario.class)))
 				.thenAnswer(invocacion -> invocacion.getArgument(0));
 	}

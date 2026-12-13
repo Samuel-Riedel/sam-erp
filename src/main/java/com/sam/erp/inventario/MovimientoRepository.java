@@ -1,7 +1,6 @@
 package com.sam.erp.inventario;
 
 import java.util.List;
-import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -27,31 +26,11 @@ public interface MovimientoRepository extends JpaRepository<MovimientoInventario
 	@Query("""
 			update MovimientoInventario m
 			set m.alertaRecompraAtendida = true
-			where m.clienteId = :clienteId
+			where m.cliente.id = :clienteId
 			  and m.producto.id = :productoId
 			  and m.alertaRecompraAtendida = false
 			  and m.fechaProximaRecompra is not null
 			""")
 	int cerrarAlertasPendientes(@Param("clienteId") Long clienteId, @Param("productoId") Long productoId);
-
-	/**
-	 * Repurchase cycle and status of a customer. A plain SQL read for now; it
-	 * moves to the Cliente entity and repository in task 4.1.
-	 */
-	// aliases are quoted because PostgreSQL would otherwise lowercase them
-	@Query(value = """
-			SELECT frecuencia_recompra_dias AS "frecuenciaRecompraDias", activo AS "activo"
-			FROM clientes WHERE id = :id
-			""", nativeQuery = true)
-	Optional<DatosRecompraCliente> buscarDatosRecompraCliente(@Param("id") Long clienteId);
-
-	/** What a sale needs to know about the customer. */
-	interface DatosRecompraCliente {
-
-		Integer getFrecuenciaRecompraDias();
-
-		Boolean getActivo();
-
-	}
 
 }

@@ -22,6 +22,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.sam.erp.TestcontainersConfiguration;
+import com.sam.erp.clientes.Cliente;
+import com.sam.erp.clientes.ClienteRepository;
+import com.sam.erp.clientes.TipoCliente;
 import com.sam.erp.usuarios.Rol;
 import com.sam.erp.usuarios.Usuario;
 import com.sam.erp.usuarios.UsuarioRepository;
@@ -29,6 +32,9 @@ import com.sam.erp.usuarios.UsuarioRepository;
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
 class InventarioPersistenceTests {
+
+	@Autowired
+	private ClienteRepository clienteRepository;
 
 	@Autowired
 	private ProductoRepository productoRepository;
@@ -93,9 +99,8 @@ class InventarioPersistenceTests {
 	void repurchaseAlertCanBeClosedButTheMovementCannotBeDeleted() {
 		Producto producto = productoRepository.save(new Producto("Cloro líquido", "Galón 3.78 L", 10));
 		Usuario usuario = usuarioRepository.save(new Usuario("María", "maria", "{noop}x", Rol.USER));
-		Long clienteId = jdbcTemplate.queryForObject(
-				"INSERT INTO clientes (nombre, tipo_cliente) VALUES ('Juan', 'DETALLE') RETURNING id", Long.class);
-		MovimientoInventario venta = movimientoRepository.save(new MovimientoInventario(producto, clienteId,
+		Cliente cliente = clienteRepository.save(new Cliente("Juan", null, TipoCliente.DETALLE, null, null, null));
+		MovimientoInventario venta = movimientoRepository.save(new MovimientoInventario(producto, cliente,
 				usuario, TipoMovimiento.SALIDA, 2, "Venta", LocalDate.now().plusDays(30)));
 
 		// the only allowed change: close the reminder

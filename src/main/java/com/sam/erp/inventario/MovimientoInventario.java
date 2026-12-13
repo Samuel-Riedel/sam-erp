@@ -17,6 +17,7 @@ import jakarta.persistence.Table;
 
 import org.hibernate.annotations.Generated;
 
+import com.sam.erp.clientes.Cliente;
 import com.sam.erp.usuarios.Usuario;
 
 /**
@@ -38,12 +39,10 @@ public class MovimientoInventario {
 	@JoinColumn(name = "producto_id", nullable = false, updatable = false)
 	private Producto producto;
 
-	/**
-	 * Customer for a sale, if any. Kept as a plain id until the Cliente entity
-	 * exists (task 4.1); the foreign key in the database already guards it.
-	 */
-	@Column(name = "cliente_id", updatable = false)
-	private Long clienteId;
+	/** Customer for a sale, if any (null for stock entries and counter sales). */
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "cliente_id", updatable = false)
+	private Cliente cliente;
 
 	/** Who recorded the movement (taken from the logged-in user, never from the request). */
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -77,10 +76,10 @@ public class MovimientoInventario {
 		// for JPA
 	}
 
-	public MovimientoInventario(Producto producto, Long clienteId, Usuario usuario, TipoMovimiento tipoMovimiento,
+	public MovimientoInventario(Producto producto, Cliente cliente, Usuario usuario, TipoMovimiento tipoMovimiento,
 			int cantidad, String motivo, LocalDate fechaProximaRecompra) {
 		this.producto = producto;
-		this.clienteId = clienteId;
+		this.cliente = cliente;
 		this.usuario = usuario;
 		this.tipoMovimiento = tipoMovimiento;
 		this.cantidad = cantidad;
@@ -102,8 +101,13 @@ public class MovimientoInventario {
 		return producto;
 	}
 
+	public Cliente getCliente() {
+		return cliente;
+	}
+
+	/** The customer's id without loading the customer row; null when there is no customer. */
 	public Long getClienteId() {
-		return clienteId;
+		return cliente == null ? null : cliente.getId();
 	}
 
 	public Usuario getUsuario() {
