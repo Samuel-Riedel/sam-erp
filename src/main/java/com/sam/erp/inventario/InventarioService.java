@@ -2,9 +2,11 @@ package com.sam.erp.inventario;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,8 +15,11 @@ import com.sam.erp.config.SolicitudInvalidaException;
 import com.sam.erp.inventario.MovimientoRepository.DatosRecompraCliente;
 import com.sam.erp.inventario.dto.ActualizarProductoRequest;
 import com.sam.erp.inventario.dto.CrearProductoRequest;
+import com.sam.erp.inventario.dto.KardexItemResponse;
 import com.sam.erp.inventario.dto.MovimientoResponse;
+import com.sam.erp.inventario.dto.PaginaResponse;
 import com.sam.erp.inventario.dto.ProductoResponse;
+import com.sam.erp.inventario.dto.RecompraPendienteResponse;
 import com.sam.erp.inventario.dto.RegistrarMovimientoRequest;
 import com.sam.erp.usuarios.Usuario;
 import com.sam.erp.usuarios.UsuarioRepository;
@@ -28,14 +33,66 @@ public class InventarioService {
 	private final ProductoRepository productoRepository;
 	private final MovimientoRepository movimientoRepository;
 	private final UsuarioRepository usuarioRepository;
+	private final InventarioConsultas consultas;
 	private final Clock clock;
+	private final int diasAnticipacionRecompra;
 
 	public InventarioService(ProductoRepository productoRepository, MovimientoRepository movimientoRepository,
-			UsuarioRepository usuarioRepository, Clock clock) {
+			UsuarioRepository usuarioRepository, InventarioConsultas consultas, Clock clock,
+			@Value("${sam.recompras.dias-anticipacion:5}") int diasAnticipacionRecompra) {
 		this.productoRepository = productoRepository;
 		this.movimientoRepository = movimientoRepository;
 		this.usuarioRepository = usuarioRepository;
+		this.consultas = consultas;
 		this.clock = clock;
+		this.diasAnticipacionRecompra = diasAnticipacionRecompra;
+	}
+
+	/** Kardex history, newest first. {@code productoId} null means every product. */
+	@Transactional(readOnly = true)
+	public PaginaResponse<KardexItemResponse> listarKardex(Long productoId, int pagina, int tamano) {
+		return PaginaResponse.of(consultas.kardex(productoId, pagina, tamano), pagina, tamano,
+				consultas.contarKardex(productoId));
+	}
+
+	/**
+	 * "Clientes por contactar": open reminders that are overdue or due within the
+	 * next {@code sam.recompras.dias-anticipacion} days (5 by default), counted on
+	 * Honduras dates, most urgent first.
+	 */
+	@Transactional(readOnly = true)
+	public List<RecompraPendienteResponse> recomprasPendientes() {
+		LocalDate hoy = LocalDate.now(clock);
+		return consultas.recomprasPendientes(hoy.plusDays(diasAnticipacionRecompra)).stream()
+				.map(fila -> {
+					long diasRestantes = ChronoUnit.DAYS.between(hoy, fila.fechaProximaRecompra());
+					RecompraPendienteResponse.Estado estado = diasRestantes < 0 ? RecompraPendienteResponse.Estado.VENCIDA
+							: diasRestantes == 0 ? RecompraPendienteResponse.Estado.HOY
+									: RecompraPendienteResponse.Estado.PROXIMA;
+					return new RecompraPendienteResponse(fila.movimientoId(), fila.clienteId(), fila.codigoCliente(),
+							fila.cliente(), fila.telefono(), fila.tipoCliente(), fila.productoId(), fila.codigoSku(),
+							fila.producto(), fila.presentacion(), fila.cantidad(), fila.fechaCompra(),
+							fila.fechaProximaRecompra(), ChronoUnit.DAYS.between(fila.fechaCompra(), hoy),
+							diasRestantes, estado);
+				})
+				.toList();
+	}
+
+	/**
+	 * "Marcar como contactado": closes one repurchase reminder. Calling it again on
+	 * a closed reminder does nothing. Only alerta_recompra_atendida changes; the
+	 * kardex line itself stays as it was.
+	 */
+	@Transactional
+	public void atenderRecompra(Long movimientoId) {
+		MovimientoInventario movimiento = movimientoRepository.findById(movimientoId)
+				.orElseThrow(() -> new RecursoNoEncontradoException(
+						"No existe el movimiento con id " + movimientoId + "."));
+		if (movimiento.getFechaProximaRecompra() == null) {
+			throw new SolicitudInvalidaException(
+					"El movimiento " + movimientoId + " no tiene recordatorio de recompra.");
+		}
+		movimiento.marcarAlertaAtendida();
 	}
 
 	/**

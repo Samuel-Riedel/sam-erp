@@ -32,3 +32,6 @@ sam:
     # Base64 key, at least 32 bytes. Comes from .env or the environment.
     secret: ${JWT_SECRET}
     expiracion: 12h
+  recompras:
+    # "Clientes por contactar" shows overdue repurchases plus those due within this many days.
+    dias-anticipacion: 5

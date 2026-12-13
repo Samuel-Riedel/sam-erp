@@ -4,6 +4,8 @@ import java.net.URI;
 import java.util.List;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -11,6 +13,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -21,8 +24,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.sam.erp.inventario.dto.ActualizarProductoRequest;
 import com.sam.erp.inventario.dto.CrearProductoRequest;
+import com.sam.erp.inventario.dto.KardexItemResponse;
 import com.sam.erp.inventario.dto.MovimientoResponse;
+import com.sam.erp.inventario.dto.PaginaResponse;
 import com.sam.erp.inventario.dto.ProductoResponse;
+import com.sam.erp.inventario.dto.RecompraPendienteResponse;
 import com.sam.erp.inventario.dto.RegistrarMovimientoRequest;
 
 /**
@@ -85,6 +91,34 @@ public class InventarioController {
 			@Valid @RequestBody RegistrarMovimientoRequest request, @AuthenticationPrincipal Jwt jwt) {
 		MovimientoResponse movimiento = inventarioService.registrarMovimiento(request, jwt.getSubject());
 		return ResponseEntity.status(HttpStatus.CREATED).body(movimiento);
+	}
+
+	/**
+	 * Kardex history, newest first: GET /api/inventario/movimientos?pagina=0&tamano=20&productoId=3
+	 *
+	 * @param productoId only this product's movements (optional)
+	 * @param pagina     page number, from 0
+	 * @param tamano     rows per page, 1 to 100
+	 */
+	@GetMapping("/inventario/movimientos")
+	public PaginaResponse<KardexItemResponse> kardex(
+			@RequestParam(required = false) Long productoId,
+			@RequestParam(defaultValue = "0") @Min(0) int pagina,
+			@RequestParam(defaultValue = "20") @Min(1) @Max(100) int tamano) {
+		return inventarioService.listarKardex(productoId, pagina, tamano);
+	}
+
+	/** "Clientes por contactar": overdue repurchases and those due in the next days, most urgent first. */
+	@GetMapping("/inventario/recompras-pendientes")
+	public List<RecompraPendienteResponse> recomprasPendientes() {
+		return inventarioService.recomprasPendientes();
+	}
+
+	/** "Marcar como contactado". 204 on success, also if it was already closed. */
+	@PatchMapping("/inventario/recompras/{movimientoId}/atender")
+	public ResponseEntity<Void> atenderRecompra(@PathVariable Long movimientoId) {
+		inventarioService.atenderRecompra(movimientoId);
+		return ResponseEntity.noContent().build();
 	}
 
 }
