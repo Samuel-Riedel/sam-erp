@@ -1,0 +1,18 @@
+# Only what the Dockerfile needs (.mvn, mvnw, pom.xml, src) goes into the build.
+# Above all: secrets never enter an image.
+.env
+.env.*
+.git
+.gitignore
+.gitattributes
+.idea
+.vscode
+target
+node_modules
+database
+scripts
+src/main/frontend
+*.md
+docker-compose*.yml
+Dockerfile
+deploy

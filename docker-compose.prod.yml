@@ -1,0 +1,58 @@
+# =============================================================================
+# SAM: PRODUCTION stack (Oracle Cloud Always Free VM). Do NOT run it in the
+# homelab: there the app uses the existing homelab-postgres (see CLAUDE.md).
+#
+#   cp .env.prod.example .env.prod      # fill in the real secrets (chmod 600)
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+#
+# --env-file .env.prod matters: without it Compose would read .env (the local
+# development file) instead.
+# =============================================================================
+name: sam
+
+services:
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sam_admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env.prod}
+      POSTGRES_DB: postgres
+      SAM_DB_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env.prod}
+      TZ: America/Tegucigalpa
+      PGTZ: America/Tegucigalpa
+    # Server default timezone too (the database and role also set it, see the init script).
+    command: ["postgres", "-c", "timezone=America/Tegucigalpa", "-c", "log_timezone=America/Tegucigalpa"]
+    volumes:
+      - sam-db:/var/lib/postgresql/data
+      - ./deploy/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sam_user -d sam_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    # No "ports": the database is only reachable from the app, inside this network.
+
+  app:
+    build: .
+    image: sam-erp:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/sam_db
+      DB_USERNAME: sam_user
+      DB_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env.prod}
+      JWT_SECRET: ${JWT_SECRET:?Falta JWT_SECRET en .env.prod}
+      TZ: America/Tegucigalpa
+      # Default profile = production: the dev seed (test accounts) is never loaded.
+      SPRING_PROFILES_ACTIVE: ""
+    # Only on 127.0.0.1: the outside world reaches the app through the HTTPS
+    # reverse proxy (task 6.2), never directly over plain HTTP.
+    ports:
+      - "127.0.0.1:${SAM_PUERTO:-8080}:8080"
+
+volumes:
+  sam-db:
