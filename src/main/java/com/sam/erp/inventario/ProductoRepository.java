@@ -1,5 +1,6 @@
 package com.sam.erp.inventario;
 
+import java.util.List;
 import java.util.Optional;
 
 import jakarta.persistence.LockModeType;
@@ -12,6 +13,24 @@ import org.springframework.data.repository.query.Param;
 public interface ProductoRepository extends JpaRepository<Producto, Long> {
 
 	Optional<Producto> findByCodigoSku(String codigoSku);
+
+	/**
+	 * Product search for the catalogue screen, sorted by name.
+	 *
+	 * @param patron           lowercase LIKE pattern matched against name and SKU,
+	 *                         with %, _ and \ already escaped ("%" matches everything)
+	 * @param soloStockBajo    only products at or below their minimum stock
+	 * @param incluirInactivos also return deactivated products
+	 */
+	@Query("""
+			select p from Producto p
+			where (lower(p.nombre) like :patron escape '\\' or lower(p.codigoSku) like :patron escape '\\')
+			  and (:soloStockBajo = false or p.stockActual <= p.stockMinimo)
+			  and (:incluirInactivos = true or p.activo = true)
+			order by p.nombre, p.id
+			""")
+	List<Producto> buscar(@Param("patron") String patron, @Param("soloStockBajo") boolean soloStockBajo,
+			@Param("incluirInactivos") boolean incluirInactivos);
 
 	/**
 	 * Reads a product and locks its row ({@code SELECT ... FOR UPDATE}) until the
