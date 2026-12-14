@@ -18,6 +18,7 @@ import { pintarInventario } from './inventario.js';
 import { pintarKardex } from './kardex.js';
 import { pintarClientes } from './clientes.js';
 import { abrirCambioPassword } from './cuenta.js';
+import { pintarUsuarios } from './usuarios.js';
 
 /** Role hierarchy (business rule 6): SUPER_USER > ADMIN > USER. */
 const NIVEL_ROL = { USER: 1, ADMIN: 2, SUPER_USER: 3 };
@@ -27,16 +28,11 @@ const NIVEL_ROL = { USER: 1, ADMIN: 2, SUPER_USER: 3 };
  * server checks permissions again on every request anyway.
  */
 const SECCIONES = [
-	{ id: 'inicio', titulo: 'Inicio', corto: 'Inicio', rolMinimo: 'USER',
-		texto: 'Aquí verá los clientes por contactar y las recompras próximas.' },
-	{ id: 'inventario', titulo: 'Inventario', corto: 'Inventario', rolMinimo: 'USER',
-		texto: 'Aquí verá los productos y podrá registrar entradas y salidas.' },
-	{ id: 'clientes', titulo: 'Clientes', corto: 'Clientes', rolMinimo: 'USER',
-		texto: 'Aquí podrá buscar y registrar clientes.' },
-	{ id: 'kardex', titulo: 'Kardex', corto: 'Kardex', rolMinimo: 'USER',
-		texto: 'Aquí verá el historial de movimientos: quién movió qué y cuándo.' },
-	{ id: 'usuarios', titulo: 'Usuarios', corto: 'Usuarios', rolMinimo: 'ADMIN',
-		texto: 'Aquí podrá crear y desactivar cuentas de usuario.' },
+	{ id: 'inicio', titulo: 'Inicio', corto: 'Inicio', rolMinimo: 'USER' },
+	{ id: 'inventario', titulo: 'Inventario', corto: 'Inventario', rolMinimo: 'USER' },
+	{ id: 'clientes', titulo: 'Clientes', corto: 'Clientes', rolMinimo: 'USER' },
+	{ id: 'kardex', titulo: 'Kardex', corto: 'Kardex', rolMinimo: 'USER' },
+	{ id: 'usuarios', titulo: 'Usuarios', corto: 'Usuarios', rolMinimo: 'ADMIN' },
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -236,26 +232,17 @@ function pintarSeccion(seccion, parametros) {
 		return;
 	}
 
-	if (seccion.id === 'inicio') {
-		const saludo = document.createElement('h2');
-		saludo.className = 'mb-4 text-xl font-semibold text-slate-900';
-		saludo.textContent = `Hola, ${primerNombre(usuario.nombre)}`;
-		contenido.append(saludo);
-		pintarPanelRecompras(contenido);
+	if (seccion.id === 'usuarios') {
+		pintarUsuarios(contenido, usuario);
 		return;
 	}
 
-	// Placeholder; Usuarios has no screen yet.
-	const tarjeta = document.createElement('section');
-	tarjeta.className = 'mt-4 rounded-2xl bg-white p-6 text-slate-600 shadow-sm ring-1 ring-slate-200';
-	const titulo = document.createElement('h3');
-	titulo.className = 'font-semibold text-slate-900';
-	titulo.textContent = seccion.titulo;
-	const texto = document.createElement('p');
-	texto.className = 'mt-1 text-sm';
-	texto.textContent = `${seccion.texto} (En construcción.)`;
-	tarjeta.append(titulo, texto);
-	contenido.append(tarjeta);
+	// inicio
+	const saludo = document.createElement('h2');
+	saludo.className = 'mb-4 text-xl font-semibold text-slate-900';
+	saludo.textContent = `Hola, ${primerNombre(usuario.nombre)}`;
+	contenido.append(saludo);
+	pintarPanelRecompras(contenido);
 }
 
 function primerNombre(nombre) {
