@@ -160,8 +160,14 @@ cp .env.prod.example .env.prod
 chmod 600 .env.prod
 openssl rand -base64 48 | tr -d "\n/+="; echo    # ejecútalo 2 veces: una para POSTGRES_PASSWORD y otra para DB_PASSWORD
 openssl rand -base64 64 | tr -d "\n"; echo       # para JWT_SECRET
+openssl rand -base64 24 | tr -d "\n/+="; echo    # para SAM_PRIMERA_CUENTA_PASSWORD (tu cuenta)
 nano .env.prod                                   # pega cada valor; Ctrl+O, Enter, Ctrl+X para guardar y salir
 ```
+
+En `.env.prod` pon también tu cuenta (`SAM_PRIMERA_CUENTA_USERNAME`, `_NOMBRE` y `_PASSWORD`):
+es la **primera cuenta SUPER_USER**, que la app crea sola al arrancar por primera vez,
+cuando la base de datos aún no tiene ninguna cuenta. Guarda esa contraseña en tu gestor:
+la app todavía no permite cambiarla. Si dejas `change-me`, la app no arranca (es demasiado corta).
 
 Guarda también una copia de `.env.prod` en tu gestor de contraseñas: sin
 `POSTGRES_PASSWORD` / `DB_PASSWORD` no se puede entrar a la base de datos.
@@ -182,8 +188,12 @@ dejar de mirar los logs (no para nada).
 Abre <https://sam.samuelriedel.com> en el navegador: candado cerrado y pantalla de SAM.
 En el móvil (Chrome) ya aparece **"Instalar app"**.
 
-> ⚠️ Todavía **no hay usuarios** en producción (pendiente en `~/TODO.md`): la pantalla
-> abre pero nadie puede entrar hasta resolver eso. No compartas el enlace aún.
+Entra con tu cuenta (la de `SAM_PRIMERA_CUENTA_*`). En los logs de la app
+(`sam logs app`) debe aparecer `Creada la primera cuenta SUPER_USER`.
+
+Después, **borra las tres líneas `SAM_PRIMERA_CUENTA_*` de `.env.prod`** (`nano .env.prod`)
+y reinicia la app (`sam up -d app`): ya no hacen falta, y así la contraseña no queda en
+un archivo del servidor. Desde tu cuenta creas las de tu hermano (ADMIN) y la familia (USER).
 
 ---
 
@@ -212,8 +222,9 @@ y los certificados.
 | La web no abre (tiempo de espera) | Falta el paso 5 (Security List) o el script del paso 8 (firewall de la VM). |
 | Caddy no consigue el certificado | El DNS aún no apunta a la IP (`dig +short sam.samuelriedel.com`) o el puerto 80 está cerrado. Caddy reintenta solo. |
 | `permission denied` al usar docker | No saliste y volviste a entrar tras el paso 8. |
-| La app se reinicia sin parar | `sam logs app`: casi siempre es un valor mal copiado en `.env.prod`. |
+| La app se reinicia sin parar | `sam logs app`: casi siempre es un valor mal copiado en `.env.prod` (p. ej. `SAM_PRIMERA_CUENTA_PASSWORD` de menos de 12 caracteres). |
 
 ## Historial
 
 - 2026-12-13: guía creada (tarea 6.2). Stack: PostgreSQL 16 + app + Caddy (HTTPS automático).
+- 2026-12-14: primera cuenta SUPER_USER desde `.env.prod` (pasos 9 y 10).

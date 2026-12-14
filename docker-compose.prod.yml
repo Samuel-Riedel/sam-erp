@@ -54,6 +54,11 @@ services:
       # Behind Caddy: trust its X-Forwarded-* headers so the app knows the
       # original request was https://<domain> (correct links and Location headers).
       SERVER_FORWARD_HEADERS_STRATEGY: native
+      # First SUPER_USER, created only while the database has no accounts (first start).
+      # Empty values are fine once it exists: remove them from .env.prod then.
+      SAM_PRIMERA_CUENTA_USERNAME: ${SAM_PRIMERA_CUENTA_USERNAME:-}
+      SAM_PRIMERA_CUENTA_NOMBRE: ${SAM_PRIMERA_CUENTA_NOMBRE:-}
+      SAM_PRIMERA_CUENTA_PASSWORD: ${SAM_PRIMERA_CUENTA_PASSWORD:-}
     # Only on 127.0.0.1 (for checks from the VM itself, e.g. curl). The outside
     # world reaches the app only through Caddy over HTTPS.
     ports:
