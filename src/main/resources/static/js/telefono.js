@@ -115,3 +115,33 @@ export function numeroInternacional(telefono) {
 	}
 	return digitos.length >= 10 ? digitos : null;
 }
+
+/**
+ * Link that opens a WhatsApp chat with {@code numero} (digits with country
+ * code, see numeroInternacional) and an optional ready-to-send message.
+ * On a computer it goes straight to WhatsApp Web; on a phone or tablet to the
+ * WhatsApp app (WhatsApp Web does not work there).
+ */
+export function enlaceWhatsApp(numero, mensaje = '', esMovil = pareceMovil()) {
+	const texto = mensaje ? encodeURIComponent(mensaje) : '';
+	if (esMovil) {
+		return `https://wa.me/${numero}${texto ? `?text=${texto}` : ''}`;
+	}
+	return `https://web.whatsapp.com/send?phone=${numero}${texto ? `&text=${texto}` : ''}`;
+}
+
+/** Same name for every WhatsApp link, so the PC reuses one WhatsApp Web tab instead of opening many. */
+export const PESTANA_WHATSAPP = 'sam-whatsapp';
+
+function pareceMovil() {
+	const nav = globalThis.navigator;
+	if (!nav) {
+		return false;
+	}
+	if (nav.userAgentData && typeof nav.userAgentData.mobile === 'boolean') {
+		return nav.userAgentData.mobile;
+	}
+	// iPadOS reports itself as a Mac, but has a touch screen.
+	return /Android|iPhone|iPad|iPod|Mobile/i.test(nav.userAgent ?? '')
+		|| (/Macintosh/.test(nav.userAgent ?? '') && (nav.maxTouchPoints ?? 0) > 1);
+}

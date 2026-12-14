@@ -11,7 +11,9 @@
 import { api } from './api.js';
 import { avisar, el } from './dom.js';
 import { fechaCorta } from './honduras.js';
-import { OTRO_PAIS, PAISES, numeroInternacional, separarTelefono, unirTelefono } from './telefono.js';
+import {
+	OTRO_PAIS, PAISES, PESTANA_WHATSAPP, enlaceWhatsApp, numeroInternacional, separarTelefono, unirTelefono,
+} from './telefono.js';
 
 const ESPERA_BUSQUEDA_MS = 250;
 const CICLO_POR_DEFECTO = 30;
@@ -111,15 +113,28 @@ function tarjetaCliente(c, recargar) {
 			el('dt', 'text-slate-500', 'Recompra'),
 			el('dd', 'text-slate-900', `cada ${c.frecuenciaRecompraDias} ${c.frecuenciaRecompraDias === 1 ? 'día' : 'días'}`),
 			el('dt', 'text-slate-500', 'Teléfono'),
-			el('dd', null, c.telefono
-				? el('a', { href: numeroInternacional(c.telefono) ? `tel:+${numeroInternacional(c.telefono)}` : undefined,
-					class: 'text-marca-700 hover:underline' }, c.telefono)
-				: el('span', 'text-slate-400', '—')),
+			el('dd', null, c.telefono ? contactoTelefono(c) : el('span', 'text-slate-400', '—')),
 			c.direccion && el('dt', 'text-slate-500', 'Dirección'),
 			c.direccion && el('dd', 'text-slate-700', c.direccion),
 			c.notas && el('dt', 'text-slate-500', 'Notas'),
 			c.notas && el('dd', 'whitespace-pre-line text-slate-700', c.notas)),
 		el('p', 'mt-2 text-xs text-slate-400', `Registrado el ${fechaCorta(c.creadoEn.slice(0, 10))}`));
+}
+
+/** Phone (tap to call) and a WhatsApp link: WhatsApp Web on a computer, the app on a phone. */
+function contactoTelefono(c) {
+	const numero = numeroInternacional(c.telefono);
+	if (!numero) {
+		return el('span', 'text-slate-700', c.telefono);
+	}
+	return el('span', 'flex flex-wrap items-center gap-x-3 gap-y-1',
+		el('a', { href: `tel:+${numero}`, class: 'text-marca-700 hover:underline' }, c.telefono),
+		el('a', {
+			href: enlaceWhatsApp(numero, `Hola ${c.nombre}, ¿cómo está?`),
+			target: PESTANA_WHATSAPP,
+			rel: 'noopener noreferrer',
+			class: 'rounded-md bg-green-600 px-2 py-0.5 text-xs font-medium text-white hover:bg-green-700',
+		}, 'WhatsApp'));
 }
 
 // --- create / edit window -----------------------------------------------------

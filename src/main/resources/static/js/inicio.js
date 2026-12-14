@@ -10,7 +10,7 @@
 import { ApiError, api } from './api.js';
 import { el } from './dom.js';
 import { fechaCorta } from './honduras.js';
-import { numeroInternacional } from './telefono.js';
+import { PESTANA_WHATSAPP, enlaceWhatsApp, numeroInternacional } from './telefono.js';
 
 /** How long the "Marcar contactado" button waits for the second, confirming tap. */
 const MS_CONFIRMAR = 4000;
@@ -140,8 +140,8 @@ function enlacesContacto(r) {
 	return [
 		el('a', {
 			class: `${CLASE_BOTON} bg-green-600 text-white hover:bg-green-700`,
-			href: `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`,
-			target: '_blank',
+			href: enlaceWhatsApp(numero, mensaje),
+			target: PESTANA_WHATSAPP,
 			rel: 'noopener noreferrer',
 		}, 'WhatsApp'),
 		el('a', {
