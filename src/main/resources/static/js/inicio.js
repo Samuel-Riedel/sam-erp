@@ -10,9 +10,7 @@
 import { ApiError, api } from './api.js';
 import { el } from './dom.js';
 import { fechaCorta } from './honduras.js';
-
-/** Honduras country code, added to 8-digit local numbers for WhatsApp and calls. */
-const PREFIJO_HONDURAS = '504';
+import { numeroInternacional } from './telefono.js';
 
 /** How long the "Marcar contactado" button waits for the second, confirming tap. */
 const MS_CONFIRMAR = 4000;
@@ -151,19 +149,6 @@ function enlacesContacto(r) {
 			href: `tel:+${numero}`,
 		}, 'Llamar'),
 	];
-}
-
-/**
- * Digits only, with the Honduras code added to 8-digit local numbers:
- * "+504 9876-5432" and "9876 5432" both become "50498765432". Null when the
- * phone is missing or too short to be real.
- */
-export function numeroInternacional(telefono) {
-	const digitos = String(telefono ?? '').replace(/\D/g, '');
-	if (digitos.length === 8) {
-		return PREFIJO_HONDURAS + digitos;
-	}
-	return digitos.length >= 10 ? digitos : null;
 }
 
 // --- "Marcar contactado" ------------------------------------------------------

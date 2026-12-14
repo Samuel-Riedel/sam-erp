@@ -11,6 +11,7 @@
 import { api } from './api.js';
 import { avisar, el } from './dom.js';
 import { fechaCorta } from './honduras.js';
+import { OTRO_PAIS, PAISES, numeroInternacional, separarTelefono, unirTelefono } from './telefono.js';
 
 const ESPERA_BUSQUEDA_MS = 250;
 const CICLO_POR_DEFECTO = 30;
@@ -111,7 +112,8 @@ function tarjetaCliente(c, recargar) {
 			el('dd', 'text-slate-900', `cada ${c.frecuenciaRecompraDias} ${c.frecuenciaRecompraDias === 1 ? 'día' : 'días'}`),
 			el('dt', 'text-slate-500', 'Teléfono'),
 			el('dd', null, c.telefono
-				? el('a', { href: `tel:${c.telefono.replace(/[^0-9+]/g, '')}`, class: 'text-marca-700 hover:underline' }, c.telefono)
+				? el('a', { href: numeroInternacional(c.telefono) ? `tel:+${numeroInternacional(c.telefono)}` : undefined,
+					class: 'text-marca-700 hover:underline' }, c.telefono)
 				: el('span', 'text-slate-400', '—')),
 			c.direccion && el('dt', 'text-slate-500', 'Dirección'),
 			c.direccion && el('dd', 'text-slate-700', c.direccion),
@@ -135,7 +137,26 @@ function abrirFormulario(cliente, alTerminar) {
 	const opcional = () => el('span', 'font-normal text-slate-400', ' (opcional)');
 
 	const nombre = el('input', { id: 'cli-nombre', type: 'text', maxlength: 150, required: true, autocomplete: 'off', class: CLASE_CAMPO });
-	const telefono = el('input', { id: 'cli-telefono', type: 'tel', maxlength: 30, autocomplete: 'off', class: CLASE_CAMPO, placeholder: '+504 9876-5432' });
+	// Phone = country (Honduras by default) + local number; stored as "+504 9876-5432".
+	const CLASE_SIN_ANCHO = CLASE_CAMPO.replace(' w-full', '');
+	const pais = el('select', { id: 'cli-pais', 'aria-label': 'País del teléfono', class: `${CLASE_SIN_ANCHO} w-auto max-w-[11rem]` },
+		...PAISES.map((p) => el('option', { value: p.prefijo }, `${p.nombre} +${p.prefijo}`)),
+		el('option', { value: OTRO_PAIS }, 'Otro país…'));
+	const prefijoOtro = el('input', {
+		id: 'cli-prefijo', type: 'text', inputmode: 'numeric', maxlength: 5, autocomplete: 'off',
+		'aria-label': 'Código del país', placeholder: '+971', class: `${CLASE_SIN_ANCHO} w-20`, hidden: true,
+	});
+	const telefono = el('input', { id: 'cli-telefono', type: 'tel', maxlength: 25, autocomplete: 'off', class: `${CLASE_SIN_ANCHO} min-w-0 flex-1`, placeholder: '9876-5432' });
+	const ayudaTelefono = el('p', 'mt-1 text-xs text-slate-500');
+	const actualizarPais = () => {
+		const otro = pais.value === OTRO_PAIS;
+		prefijoOtro.hidden = !otro;
+		telefono.placeholder = pais.value === '504' ? '9876-5432' : 'Número sin el código del país';
+		ayudaTelefono.textContent = otro
+			? 'Escriba el código del país (por ejemplo +971) y luego el número.'
+			: 'Si el cliente tiene número de otro país, cámbielo en la lista.';
+	};
+	pais.addEventListener('change', () => { actualizarPais(); (pais.value === OTRO_PAIS ? prefijoOtro : telefono).focus(); });
 	const tipo = el('select', { id: 'cli-tipo', required: true, class: CLASE_CAMPO },
 		...Object.entries(TIPOS).map(([valor, texto]) => el('option', { value: valor }, texto)));
 	const frecuencia = el('input', { id: 'cli-frecuencia', type: 'number', inputmode: 'numeric', min: 1, max: 365, step: 1, required: true, class: CLASE_CAMPO });
@@ -144,7 +165,15 @@ function abrirFormulario(cliente, alTerminar) {
 	const activo = el('input', { id: 'cli-activo', type: 'checkbox', class: 'h-4 w-4 accent-marca-700' });
 
 	nombre.value = cliente?.nombre ?? '';
-	telefono.value = cliente?.telefono ?? '';
+	const guardadoTel = separarTelefono(cliente?.telefono);
+	if (PAISES.some((p) => p.prefijo === guardadoTel.prefijo)) {
+		pais.value = guardadoTel.prefijo;
+	} else {
+		pais.value = OTRO_PAIS;
+		prefijoOtro.value = `+${guardadoTel.prefijo}`;
+	}
+	telefono.value = guardadoTel.local;
+	actualizarPais();
 	tipo.value = cliente?.tipoCliente ?? 'DETALLE';
 	frecuencia.value = cliente?.frecuenciaRecompraDias ?? CICLO_POR_DEFECTO;
 	direccion.value = cliente?.direccion ?? '';
@@ -167,9 +196,11 @@ function abrirFormulario(cliente, alTerminar) {
 				? el('p', 'text-sm text-slate-500', `${cliente.codigoCliente} · el código no cambia`)
 				: el('p', 'text-sm text-slate-500', 'El código CLI se asigna al guardar.')),
 		campo('cli-nombre', ['Nombre'], nombre),
-		el('div', 'grid gap-4 sm:grid-cols-2',
-			campo('cli-telefono', ['Teléfono', opcional()], telefono),
-			campo('cli-tipo', ['Tipo de cliente'], tipo)),
+		el('div', null,
+			el('label', { for: 'cli-telefono', class: 'block text-sm font-medium text-slate-700' }, 'Teléfono', opcional()),
+			el('div', 'flex gap-2', pais, prefijoOtro, telefono),
+			ayudaTelefono),
+		campo('cli-tipo', ['Tipo de cliente'], tipo),
 		campo('cli-frecuencia', ['Recompra cada (días)'], frecuencia,
 			editando ? 'Un cambio solo afecta a las ventas nuevas: los recordatorios ya creados mantienen su fecha.'
 				: 'Cada cuántos días suele volver a comprar. Normalmente 30.'),
@@ -192,9 +223,16 @@ function abrirFormulario(cliente, alTerminar) {
 
 	formulario.addEventListener('submit', async (evento) => {
 		evento.preventDefault();
+		const tel = unirTelefono(pais.value === OTRO_PAIS ? prefijoOtro.value : pais.value, telefono.value);
+		if (tel.error) {
+			error.textContent = tel.error;
+			error.hidden = false;
+			(pais.value === OTRO_PAIS && !/^\+?\d{1,4}$/.test(prefijoOtro.value.trim()) ? prefijoOtro : telefono).focus();
+			return;
+		}
 		const datos = {
 			nombre: nombre.value.trim(),
-			telefono: telefono.value.trim() || null,
+			telefono: tel.telefono,
 			tipoCliente: tipo.value,
 			frecuenciaRecompraDias: Number(frecuencia.value),
 			direccion: direccion.value.trim() || null,
