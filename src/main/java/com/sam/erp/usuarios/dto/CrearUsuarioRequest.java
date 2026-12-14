@@ -5,12 +5,14 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+import com.sam.erp.usuarios.NombreUsuario;
 import com.sam.erp.usuarios.Rol;
 
 /**
  * New account.
  *
- * @param username 3-50 characters: lowercase letters, digits, dot, dash or underscore
+ * @param username 3-50 characters: letters, digits, dot, dash or underscore. Saved in
+ *                 lowercase ("Enrique" becomes {@code enrique}), surrounding spaces removed
  * @param password 8-72 characters (72 is the most BCrypt can use)
  */
 public record CrearUsuarioRequest(
@@ -20,6 +22,10 @@ public record CrearUsuarioRequest(
 		String username,
 		@NotBlank @Size(min = 8, max = 72) String password,
 		@NotNull Rol rol) {
+
+	public CrearUsuarioRequest {
+		username = NombreUsuario.normalizar(username);
+	}
 
 	@Override
 	public String toString() {

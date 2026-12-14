@@ -62,6 +62,21 @@ class AuthControllerTests {
 	}
 
 	@Test
+	void usernameIgnoresCaseAndSurroundingSpaces() throws Exception {
+		for (String escrito : new String[] { "Maria", "MARIA", "  maria " }) {
+			mvc.perform(login(escrito, PASSWORD))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.usuario.username").value("maria"));
+		}
+	}
+
+	@Test
+	void passwordStillMatchesCaseExactly() throws Exception {
+		mvc.perform(login("Maria", PASSWORD.toUpperCase()))
+				.andExpect(status().isUnauthorized());
+	}
+
+	@Test
 	void wrongPasswordUnknownUserAndInactiveAccountAllGetTheSame401() throws Exception {
 		for (String[] credenciales : new String[][] {
 				{ "maria", "incorrecta" }, { "nadie", PASSWORD }, { "inactivo", PASSWORD } }) {

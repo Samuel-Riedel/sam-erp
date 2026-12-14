@@ -93,6 +93,21 @@ class UsuarioControllerTests {
 	}
 
 	@Test
+	void usernameTypedWithCapitalsIsSavedInLowercase() throws Exception {
+		mvc.perform(crear("carlos", "Enrique", " Enrique ", "otra-clave-456", "USER"))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.username").value("enrique"));
+
+		mvc.perform(login("ENRIQUE", "otra-clave-456")).andExpect(status().isOk());
+	}
+
+	@Test
+	void sameUsernameWithOtherCapitalsGets409() throws Exception {
+		mvc.perform(crear("carlos", "Otra María", "Maria", PASSWORD, "USER"))
+				.andExpect(status().isConflict());
+	}
+
+	@Test
 	void adminCannotCreateAdminOrSuperUser() throws Exception {
 		mvc.perform(crear("carlos", "Pedro", "pedro", PASSWORD, "ADMIN"))
 				.andExpect(status().isForbidden())
