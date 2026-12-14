@@ -47,6 +47,14 @@ public class Usuario {
 	@Column(name = "creado_en", nullable = false, insertable = false, updatable = false)
 	private OffsetDateTime creadoEn;
 
+	/**
+	 * Goes up by 1 with every password change or reset. Login tokens carry the
+	 * version they were issued with; an older one is rejected (see
+	 * {@link UsuarioJwtAuthenticationConverter}).
+	 */
+	@Column(name = "version_credenciales", nullable = false)
+	private int versionCredenciales;
+
 	protected Usuario() {
 		// for JPA
 	}
@@ -84,6 +92,16 @@ public class Usuario {
 
 	public void setActivo(boolean activo) {
 		this.activo = activo;
+	}
+
+	public int getVersionCredenciales() {
+		return versionCredenciales;
+	}
+
+	/** New password (already hashed): every token issued before stops working. */
+	public void cambiarPassword(String nuevoHash) {
+		this.passwordHash = nuevoHash;
+		this.versionCredenciales++;
 	}
 
 	public OffsetDateTime getCreadoEn() {

@@ -54,6 +54,17 @@ export async function iniciarSesion(username, password) {
 }
 
 /**
+ * PATCH /api/auth/password. The server closes every older session and returns
+ * a fresh token, which replaces the saved one. Wrong current password: ApiError 400.
+ */
+export async function cambiarPassword(passwordActual, passwordNueva) {
+	const respuesta = await api('/api/auth/password', { method: 'PATCH', body: { passwordActual, passwordNueva } });
+	const sesion = { token: respuesta.token, expiraEn: respuesta.expiraEn, usuario: respuesta.usuario };
+	guardarSesion(sesion);
+	return sesion;
+}
+
+/**
  * GET /api/auth/me: the account as it is now in the database (its role may
  * have changed since login). Updates the saved session.
  */

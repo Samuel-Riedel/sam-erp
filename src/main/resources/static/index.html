@@ -74,7 +74,11 @@
 				</div>
 			</div>
 			<nav id="nav-lateral" class="flex-1 space-y-1 px-3" aria-label="Menú principal"></nav>
-			<div class="border-t border-slate-200 p-3">
+			<div class="space-y-1 border-t border-slate-200 p-3">
+				<button type="button" data-accion="cuenta"
+					class="w-full rounded-lg px-3 py-2 text-left text-sm text-slate-600 hover:bg-slate-100">
+					Cambiar contraseña
+				</button>
 				<button type="button" data-accion="salir"
 					class="w-full rounded-lg px-3 py-2 text-left text-sm text-slate-600 hover:bg-slate-100">
 					Cerrar sesión
@@ -93,8 +97,9 @@
 						</p>
 					</div>
 					<div class="flex shrink-0 items-center gap-2">
-						<span id="badge-usuario"
-							class="max-w-[11rem] truncate rounded-full bg-marca-50 px-3 py-1 text-xs font-medium text-marca-800 ring-1 ring-marca-100"></span>
+						<!-- Tapping the name opens "Cambiar contraseña" -->
+						<button type="button" id="badge-usuario" data-accion="cuenta"
+							class="max-w-[11rem] truncate rounded-full bg-marca-50 px-3 py-1 text-xs font-medium text-marca-800 ring-1 ring-marca-100 hover:bg-marca-100"></button>
 						<button type="button" data-accion="salir" aria-label="Cerrar sesión" title="Cerrar sesión"
 							class="rounded-lg p-2 text-slate-500 hover:bg-slate-100 md:hidden">
 							<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15M12 9l-3 3m0 0 3 3m-3-3h12.75"/></svg>

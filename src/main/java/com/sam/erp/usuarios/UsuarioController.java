@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.sam.erp.usuarios.dto.CambiarEstadoRequest;
 import com.sam.erp.usuarios.dto.CrearUsuarioRequest;
+import com.sam.erp.usuarios.dto.RestablecerPasswordRequest;
 import com.sam.erp.usuarios.dto.UsuarioResponse;
 
 /** Account management. Only ADMIN and SUPER_USER reach /api/usuarios/** (see SecurityConfig). */
@@ -43,6 +44,13 @@ public class UsuarioController {
 			@AuthenticationPrincipal Jwt jwt) {
 		UsuarioResponse creado = usuarioService.crear(request, jwt.getSubject());
 		return ResponseEntity.created(URI.create("/api/usuarios/" + creado.id())).body(creado);
+	}
+
+	/** Sets a new password for another account (forgotten password, lost phone). Its sessions close at once. */
+	@PatchMapping("/{id}/password")
+	public UsuarioResponse restablecerPassword(@PathVariable Long id,
+			@Valid @RequestBody RestablecerPasswordRequest request, @AuthenticationPrincipal Jwt jwt) {
+		return usuarioService.restablecerPassword(id, request.passwordNueva(), jwt.getSubject());
 	}
 
 	/** Activates or deactivates an account. A deactivated account loses access at once. */

@@ -16,6 +16,9 @@ import com.sam.erp.config.SecurityConfig;
 @Service
 public class TokenService {
 
+	/** Credentials version of the account when the token was issued (see Usuario#cambiarPassword). */
+	public static final String CLAIM_VERSION_CREDENCIALES = "cv";
+
 	private final JwtEncoder jwtEncoder;
 	private final JwtProperties properties;
 
@@ -33,6 +36,7 @@ public class TokenService {
 				.subject(usuario.getUsername())
 				.claim("uid", usuario.getId())
 				.claim(SecurityConfig.CLAIM_ROL, usuario.getRol().name())
+				.claim(CLAIM_VERSION_CREDENCIALES, usuario.getVersionCredenciales())
 				.issuedAt(ahora)
 				.expiresAt(expira)
 				.build();

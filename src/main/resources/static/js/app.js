@@ -17,6 +17,7 @@ import { pintarPanelRecompras } from './inicio.js';
 import { pintarInventario } from './inventario.js';
 import { pintarKardex } from './kardex.js';
 import { pintarClientes } from './clientes.js';
+import { abrirCambioPassword } from './cuenta.js';
 
 /** Role hierarchy (business rule 6): SUPER_USER > ADMIN > USER. */
 const NIVEL_ROL = { USER: 1, ADMIN: 2, SUPER_USER: 3 };
@@ -49,6 +50,8 @@ window.addEventListener(EVENTO_SESION_EXPIRADA, () => mostrarLogin('Su sesión t
 window.addEventListener('hashchange', mostrarSeccionActual);
 $('form-login').addEventListener('submit', alEnviarLogin);
 document.querySelectorAll('[data-accion="salir"]').forEach((boton) => boton.addEventListener('click', salir));
+document.querySelectorAll('[data-accion="cuenta"]').forEach((boton) => boton.addEventListener('click',
+	() => abrirCambioPassword(mostrarUsuario)));
 registrarServiceWorker();
 arrancar();
 
@@ -141,14 +144,18 @@ function salir() {
 // --- app shell ----------------------------------------------------------------
 
 function mostrarApp(datosUsuario) {
-	usuario = datosUsuario;
-	$('badge-usuario').textContent = `${usuario.nombre} · ${usuario.rol}`;
-	$('badge-usuario').title = `${usuario.nombre} (${usuario.username}) · ${usuario.rol}`;
+	mostrarUsuario(datosUsuario);
 	pintarMenus();
 	$('vista-cargando').hidden = true;
 	$('vista-login').hidden = true;
 	$('vista-app').hidden = false;
 	mostrarSeccionActual();
+}
+
+function mostrarUsuario(datosUsuario) {
+	usuario = datosUsuario;
+	$('badge-usuario').textContent = `${usuario.nombre} · ${usuario.rol}`;
+	$('badge-usuario').title = `${usuario.nombre} (${usuario.username}) · ${usuario.rol} · Cambiar contraseña`;
 }
 
 function seccionesVisibles() {
