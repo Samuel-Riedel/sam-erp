@@ -51,3 +51,35 @@ export function el(etiqueta, clases, ...hijos) {
 	}
 	return nodo;
 }
+
+/**
+ * Small in-page yes/no window (never the browser's confirm(), which blocks the
+ * page). Resolves true on "yes", false on "Cancelar", Esc or a tap outside.
+ * {@code peligro} paints the "yes" button red (deactivate, delete...).
+ */
+export function confirmar(titulo, texto, textoSi, { peligro = false } = {}) {
+	return new Promise((resolver) => {
+		const si = el('button', {
+			type: 'button',
+			class: `rounded-lg px-4 py-2.5 text-sm font-semibold text-white ${peligro ? 'bg-red-700 hover:bg-red-800' : 'bg-marca-700 hover:bg-marca-800'}`,
+		}, textoSi);
+		const no = el('button', {
+			type: 'button', class: 'rounded-lg px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100',
+		}, 'Cancelar');
+		const dialogo = el('dialog', {
+			class: 'm-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-white p-0 shadow-xl backdrop:bg-slate-900/50',
+			'aria-label': titulo,
+		}, el('div', 'space-y-4 p-5',
+			el('h2', 'text-lg font-semibold text-slate-900', titulo),
+			el('p', 'text-sm text-slate-600', texto),
+			el('div', 'flex justify-end gap-2', no, si)));
+		let respuesta = false;
+		si.addEventListener('click', () => { respuesta = true; dialogo.close(); });
+		no.addEventListener('click', () => dialogo.close());
+		dialogo.addEventListener('click', (evento) => { if (evento.target === dialogo) dialogo.close(); });
+		dialogo.addEventListener('close', () => { dialogo.remove(); resolver(respuesta); });
+		document.body.append(dialogo);
+		dialogo.showModal();
+		no.focus();
+	});
+}

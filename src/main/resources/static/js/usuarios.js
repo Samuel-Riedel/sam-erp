@@ -10,7 +10,7 @@
  */
 
 import { api } from './api.js';
-import { avisar, el } from './dom.js';
+import { avisar, confirmar, el } from './dom.js';
 import { fechaCorta } from './honduras.js';
 
 export const ROLES = {
@@ -114,7 +114,7 @@ async function cambiarEstado(cuenta, recargar) {
 	if (cuenta.activo) {
 		const seguro = await confirmar(`¿Desactivar la cuenta de ${cuenta.nombre}?`,
 			'No podrá entrar a SAM hasta que alguien la active de nuevo. Su historial se conserva.',
-			'Sí, desactivar');
+			'Sí, desactivar', { peligro: true });
 		if (!seguro) {
 			return;
 		}
@@ -128,27 +128,6 @@ async function cambiarEstado(cuenta, recargar) {
 	} catch (error) {
 		avisar(error.message, 'error');
 	}
-}
-
-/** Small in-page yes/no window (never the browser's confirm()). Resolves true on "yes". */
-function confirmar(titulo, texto, textoSi) {
-	return new Promise((resolver) => {
-		const si = el('button', {
-			type: 'button', class: 'rounded-lg bg-red-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-800',
-		}, textoSi);
-		const no = el('button', {
-			type: 'button', class: 'rounded-lg px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100',
-		}, 'Cancelar');
-		const dialogo = ventana(titulo, el('div', 'space-y-4 p-5',
-			el('h2', 'text-lg font-semibold text-slate-900', titulo),
-			el('p', 'text-sm text-slate-600', texto),
-			el('div', 'flex justify-end gap-2', no, si)));
-		let respuesta = false;
-		si.addEventListener('click', () => { respuesta = true; dialogo.close(); });
-		no.addEventListener('click', () => dialogo.close());
-		dialogo.addEventListener('close', () => resolver(respuesta));
-		no.focus();
-	});
 }
 
 // --- new account --------------------------------------------------------------

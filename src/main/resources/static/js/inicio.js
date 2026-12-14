@@ -8,12 +8,9 @@
  */
 
 import { ApiError, api } from './api.js';
-import { el } from './dom.js';
+import { confirmar, el } from './dom.js';
 import { fechaCorta } from './honduras.js';
 import { PESTANA_WHATSAPP, enlaceWhatsApp, numeroInternacional } from './telefono.js';
-
-/** How long the "Marcar contactado" button waits for the second, confirming tap. */
-const MS_CONFIRMAR = 4000;
 
 const ESTILO_ESTADO = {
 	VENCIDA: 'bg-red-50 text-red-700 ring-red-200',
@@ -154,8 +151,8 @@ function enlacesContacto(r) {
 // --- "Marcar contactado" ------------------------------------------------------
 
 /**
- * First tap asks for confirmation (a stray tap on a phone must not close a
- * reminder), the second one within a few seconds marks it.
+ * Asks in a small window first: a stray tap on a phone must not close a
+ * reminder.
  */
 function botonContactado(r, error, recargar) {
 	const TEXTO = 'Marcar contactado';
@@ -163,21 +160,15 @@ function botonContactado(r, error, recargar) {
 		type: 'button',
 		class: `${CLASE_BOTON} border border-marca-600 text-marca-700 hover:bg-marca-50 disabled:opacity-60`,
 	}, TEXTO);
-	let esperando = null;
-
-	const reiniciar = () => {
-		clearTimeout(esperando);
-		esperando = null;
-		boton.textContent = TEXTO;
-	};
 
 	boton.addEventListener('click', async () => {
-		if (!esperando) {
-			boton.textContent = 'Toque otra vez para confirmar';
-			esperando = setTimeout(reiniciar, MS_CONFIRMAR);
+		const seguro = await confirmar(`¿Ya contactó a ${r.cliente}?`,
+			`El recordatorio de ${r.producto} saldrá de "Clientes por contactar". `
+				+ 'Cuando le registre otra venta, se creará un recordatorio nuevo.',
+			'Sí, ya lo contacté');
+		if (!seguro) {
 			return;
 		}
-		reiniciar();
 		boton.disabled = true;
 		boton.textContent = 'Guardando…';
 		error.hidden = true;
