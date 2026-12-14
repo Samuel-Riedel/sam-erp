@@ -18,6 +18,12 @@ import com.sam.erp.config.RecursoNoEncontradoException;
 @Service
 public class ClienteService {
 
+	/** Text that is only a phone number: digits, spaces, +, -, dots and brackets. */
+	private static final java.util.regex.Pattern PARECE_TELEFONO = java.util.regex.Pattern.compile("^[0-9 +().-]+$");
+
+	/** Fewer digits than this would match too many phones. */
+	private static final int MIN_DIGITOS_BUSQUEDA = 3;
+
 	private final ClienteRepository clienteRepository;
 
 	public ClienteService(ClienteRepository clienteRepository) {
@@ -30,7 +36,7 @@ public class ClienteService {
 	 */
 	@Transactional(readOnly = true)
 	public List<ClienteResponse> buscar(String texto, boolean incluirInactivos) {
-		return clienteRepository.buscar(patronLike(texto), incluirInactivos).stream()
+		return clienteRepository.buscar(patronLike(texto), patronDigitos(texto), incluirInactivos).stream()
 				.map(ClienteResponse::from)
 				.toList();
 	}
@@ -81,6 +87,19 @@ public class ClienteService {
 				.replace("%", "\\%")
 				.replace("_", "\\_");
 		return "%" + escapado + "%";
+	}
+
+	/**
+	 * When the text looks like a phone number (only digits, spaces, +, -, dots
+	 * and brackets, at least 3 digits), "%digits%" to compare phones without
+	 * their formatting: "+504 9876 5432" gives "%50498765432%". Otherwise null.
+	 */
+	static String patronDigitos(String texto) {
+		if (texto == null || !PARECE_TELEFONO.matcher(texto.strip()).matches()) {
+			return null;
+		}
+		String digitos = texto.replaceAll("\\D", "");
+		return digitos.length() >= MIN_DIGITOS_BUSQUEDA ? "%" + digitos + "%" : null;
 	}
 
 	private static String limpiar(String texto) {

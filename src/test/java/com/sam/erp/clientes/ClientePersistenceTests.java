@@ -86,7 +86,7 @@ class ClientePersistenceTests {
 	}
 
 	private java.util.List<String> nombres(String patron, boolean incluirInactivos) {
-		return clienteRepository.buscar(patron, incluirInactivos).stream().map(Cliente::getNombre).toList();
+		return clienteRepository.buscar(patron, null, incluirInactivos).stream().map(Cliente::getNombre).toList();
 	}
 
 }

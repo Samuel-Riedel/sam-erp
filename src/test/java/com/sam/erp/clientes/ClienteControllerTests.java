@@ -88,6 +88,22 @@ class ClienteControllerTests {
 	}
 
 	@Test
+	void findsAPhoneHoweverItIsTyped() throws Exception {
+		// Stored as "+504 9876-5432" (CLI-0001).
+		for (String escrito : new String[] { "98765432", "9876 5432", "9876-5432", "+504 98765432",
+				"50498765432", "(504) 9876.5432", "8765" }) {
+			mvc.perform(get("/api/clientes").param("q", escrito).header(HttpHeaders.AUTHORIZATION, tokenUser))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$[*].codigoCliente", contains("CLI-0001")));
+		}
+		// Not a phone number: no digit-only matching ("cli-0001" must not find phones ending in 0001...).
+		buscar("?q=cli-0002").andExpect(jsonPath("$[*].codigoCliente", contains("CLI-0002")));
+		// Fewer than 3 digits: only the normal text search ("98" is in "9876-5432").
+		buscar("?q=98").andExpect(jsonPath("$[*].codigoCliente", contains("CLI-0001")));
+		buscar("?q=0000000").andExpect(jsonPath("$", hasSize(0)));   // only the inactive customer has it
+	}
+
+	@Test
 	void inactiveCustomersOnlyWhenAsked() throws Exception {
 		buscar("?q=juan").andExpect(jsonPath("$", hasSize(1)));
 		buscar("?q=juan&incluirInactivos=true")
