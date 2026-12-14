@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,14 +43,18 @@ public class AuthController {
 		this.usuarioService = usuarioService;
 	}
 
-	/** Checks username and password; returns a token. Wrong or inactive account: 401. */
+	/**
+	 * Checks username (or email) and password; returns a token. Wrong password,
+	 * unknown username or email, or inactive account: the same 401.
+	 */
 	@PostMapping("/login")
 	@Transactional(readOnly = true)
 	public LoginResponse login(@Valid @RequestBody LoginRequest request) {
-		authenticationManager.authenticate(
+		Authentication autenticado = authenticationManager.authenticate(
 				UsernamePasswordAuthenticationToken.unauthenticated(request.username(), request.password()));
 
-		Usuario usuario = usuarioRepository.findByUsername(request.username())
+		// getName() is the account's username even when the person typed their email
+		Usuario usuario = usuarioRepository.findByUsername(autenticado.getName())
 				.orElseThrow(() -> new BadCredentialsException("Unknown user"));
 		return respuestaConToken(usuario);
 	}

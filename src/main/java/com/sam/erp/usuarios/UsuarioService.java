@@ -24,6 +24,8 @@ import com.sam.erp.usuarios.dto.UsuarioResponse;
  * itself out by mistake;</li>
  * <li>anyone changes their own password (knowing the current one); resetting
  * someone else's follows the same role rules as creating accounts.</li>
+ * <li>the optional login email: anyone here can change their own, and someone
+ * else's with the same role rules as creating accounts.</li>
  * </ul>
  * Changing or resetting a password closes every session opened before it.
  */
@@ -53,17 +55,47 @@ public class UsuarioService {
 		if (usuarioRepository.existsByUsername(request.username())) {
 			throw new ConflictoException("Ya existe un usuario con el nombre de usuario '" + request.username() + "'.");
 		}
+		if (request.email() != null && usuarioRepository.existsByEmail(request.email())) {
+			throw emailEnUso(request.email());
+		}
 		Usuario nuevo = new Usuario(request.nombre().strip(), request.username(),
 				passwordEncoder.encode(request.password()), request.rol());
+		nuevo.setEmail(request.email());
 		try {
 			// flush now, so a duplicate created at the same moment by someone else
 			// fails here (unique constraint) and becomes a clean 409
 			nuevo = usuarioRepository.saveAndFlush(nuevo);
 		}
 		catch (DataIntegrityViolationException ex) {
-			throw new ConflictoException("Ya existe un usuario con el nombre de usuario '" + request.username() + "'.");
+			throw new ConflictoException("Ya existe una cuenta con ese nombre de usuario o ese email.");
 		}
 		return UsuarioResponse.from(nuevo);
+	}
+
+	/**
+	 * Sets, changes or removes ({@code null}) the email an account logs in with.
+	 * Anyone who reaches this can change their own; someone else's follows the
+	 * same role rules as creating accounts. Not a credential: sessions stay open.
+	 */
+	@Transactional
+	public UsuarioResponse cambiarEmail(Long id, String email, String usernameActor) {
+		Usuario actor = cargarActor(usernameActor);
+		Usuario objetivo = usuarioRepository.findById(id)
+				.orElseThrow(() -> new RecursoNoEncontradoException("No existe el usuario con id " + id + "."));
+		if (!objetivo.getId().equals(actor.getId())) {
+			exigirPuedeGestionar(actor, objetivo.getRol(), "cambiar el email de");
+		}
+		if (email != null && usuarioRepository.existsByEmailAndIdNot(email, objetivo.getId())) {
+			throw emailEnUso(email);
+		}
+		objetivo.setEmail(email);
+		try {
+			usuarioRepository.flush();   // same reason as in crear(): a clean 409 if someone was faster
+		}
+		catch (DataIntegrityViolationException ex) {
+			throw emailEnUso(email);
+		}
+		return UsuarioResponse.from(objetivo);
 	}
 
 	@Transactional
@@ -123,6 +155,10 @@ public class UsuarioService {
 			throw new AccionNoPermitidaException(
 					"Tu rol (" + actor.getRol() + ") no puede " + accion + " cuentas " + rolObjetivo + ".");
 		}
+	}
+
+	private static ConflictoException emailEnUso(String email) {
+		return new ConflictoException("Ya existe una cuenta con el email '" + email + "'.");
 	}
 
 	private Usuario cargarActor(String username) {

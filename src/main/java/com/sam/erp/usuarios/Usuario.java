@@ -32,6 +32,10 @@ public class Usuario {
 	@Column(nullable = false, unique = true, length = 50)
 	private String username;
 
+	/** Optional, lowercase and unique: lets the person log in with it instead of the username. */
+	@Column(unique = true, length = EmailUsuario.LONGITUD_MAXIMA)
+	private String email;
+
 	@Column(name = "password_hash", nullable = false)
 	private String passwordHash;
 
@@ -76,6 +80,15 @@ public class Usuario {
 
 	public String getUsername() {
 		return username;
+	}
+
+	public String getEmail() {
+		return email;
+	}
+
+	/** {@code null} removes the email: the account then logs in with the username only. */
+	public void setEmail(String email) {
+		this.email = EmailUsuario.normalizar(email);
 	}
 
 	public String getPasswordHash() {

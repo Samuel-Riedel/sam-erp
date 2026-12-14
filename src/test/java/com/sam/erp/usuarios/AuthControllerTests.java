@@ -2,6 +2,7 @@ package com.sam.erp.usuarios;
 
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -87,6 +88,66 @@ class AuthControllerTests {
 		}
 	}
 
+	// --- login with email ----------------------------------------------------------
+
+	@Test
+	void emailLogsInIgnoringCaseAndSurroundingSpaces() throws Exception {
+		ponerEmail("maria", "maria@correo.example");
+
+		for (String escrito : new String[] { "maria@correo.example", "Maria@Correo.EXAMPLE", "  maria@correo.example " }) {
+			mvc.perform(login(escrito, PASSWORD))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.usuario.username").value("maria"))
+					.andExpect(jsonPath("$.usuario.email").value("maria@correo.example"));
+		}
+		// the username keeps working too
+		mvc.perform(login("maria", PASSWORD)).andExpect(status().isOk());
+	}
+
+	@Test
+	void emailLongerThanAUsernameCanLogIn() throws Exception {
+		String largo = "maria.fernanda.de.los.angeles.lopez@correo-de-prueba.example";   // more than 50 characters
+		ponerEmail("maria", largo);
+
+		mvc.perform(login(largo, PASSWORD)).andExpect(status().isOk());
+	}
+
+	@Test
+	void tokenFromEmailLoginWorksAndIsForTheUsername() throws Exception {
+		ponerEmail("maria", "maria@correo.example");
+		String body = mvc.perform(login("maria@correo.example", PASSWORD))
+				.andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsString();
+
+		mvc.perform(get("/api/auth/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + JsonPath.read(body, "$.token")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.username").value("maria"))
+				.andExpect(jsonPath("$.email").value("maria@correo.example"));
+	}
+
+	@Test
+	void unknownEmailWrongPasswordAndInactiveAccountByEmailGetTheSame401() throws Exception {
+		ponerEmail("maria", "maria@correo.example");
+		ponerEmail("inactivo", "ex@correo.example");
+
+		for (String[] credenciales : new String[][] {
+				{ "nadie@correo.example", PASSWORD },
+				{ "maria@correo.example", "incorrecta" },
+				{ "ex@correo.example", PASSWORD } }) {
+			mvc.perform(login(credenciales[0], credenciales[1]))
+					.andExpect(status().isUnauthorized())
+					.andExpect(jsonPath("$.detail").value("Usuario o contraseña incorrectos, o cuenta inactiva."))
+					.andExpect(jsonPath("$.token").doesNotExist());
+		}
+	}
+
+	@Test
+	void accountWithoutEmailLogsInWithUsernameAndHasNullEmail() throws Exception {
+		mvc.perform(login("maria", PASSWORD))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.usuario.email").value(nullValue()));
+	}
+
 	@Test
 	void emptyFieldsGet400() throws Exception {
 		mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
@@ -126,6 +187,12 @@ class AuthControllerTests {
 
 		mvc.perform(get("/api/auth/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
 				.andExpect(status().isUnauthorized());
+	}
+
+	private void ponerEmail(String username, String email) {
+		Usuario usuario = usuarioRepository.findByUsername(username).orElseThrow();
+		usuario.setEmail(email);
+		usuarioRepository.save(usuario);
 	}
 
 	private String tokenDe(String username) throws Exception {

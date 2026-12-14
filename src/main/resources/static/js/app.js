@@ -102,7 +102,7 @@ async function alEnviarLogin(evento) {
 	const username = $('login-usuario').value.trim();
 	const password = $('login-clave').value;
 	if (!username || !password) {
-		mostrarErrorLogin('Escriba su usuario y su contraseña.');
+		mostrarErrorLogin('Escriba su usuario (o su email) y su contraseña.');
 		return;
 	}
 

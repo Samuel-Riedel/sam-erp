@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.sam.erp.usuarios.dto.CambiarEmailRequest;
 import com.sam.erp.usuarios.dto.CambiarEstadoRequest;
 import com.sam.erp.usuarios.dto.CrearUsuarioRequest;
 import com.sam.erp.usuarios.dto.RestablecerPasswordRequest;
@@ -38,7 +39,7 @@ public class UsuarioController {
 		return usuarioService.listar();
 	}
 
-	/** Creates an account: 201 + Location. Duplicate username: 409. */
+	/** Creates an account: 201 + Location. Username or email already taken: 409. */
 	@PostMapping
 	public ResponseEntity<UsuarioResponse> crear(@Valid @RequestBody CrearUsuarioRequest request,
 			@AuthenticationPrincipal Jwt jwt) {
@@ -51,6 +52,13 @@ public class UsuarioController {
 	public UsuarioResponse restablecerPassword(@PathVariable Long id,
 			@Valid @RequestBody RestablecerPasswordRequest request, @AuthenticationPrincipal Jwt jwt) {
 		return usuarioService.restablecerPassword(id, request.passwordNueva(), jwt.getSubject());
+	}
+
+	/** Sets, changes or removes ({"email": ""}) the email the account can log in with. Taken: 409. */
+	@PatchMapping("/{id}/email")
+	public UsuarioResponse cambiarEmail(@PathVariable Long id, @Valid @RequestBody CambiarEmailRequest request,
+			@AuthenticationPrincipal Jwt jwt) {
+		return usuarioService.cambiarEmail(id, request.email(), jwt.getSubject());
 	}
 
 	/** Activates or deactivates an account. A deactivated account loses access at once. */

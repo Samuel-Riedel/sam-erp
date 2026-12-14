@@ -4,6 +4,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -144,6 +145,111 @@ class UsuarioControllerTests {
 				.andExpect(status().isBadRequest());
 	}
 
+	// --- email ----------------------------------------------------------------------
+
+	@Test
+	void accountCreatedWithEmailSavesItInLowercaseAndCanLogInWithIt() throws Exception {
+		mvc.perform(crearConEmail("carlos", "Rosa", "rosa", " Rosa@Correo.EXAMPLE ", "otra-clave-456", "USER"))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.email").value("rosa@correo.example"));
+
+		mvc.perform(login("rosa@correo.example", "otra-clave-456")).andExpect(status().isOk());
+		mvc.perform(login("rosa", "otra-clave-456")).andExpect(status().isOk());
+	}
+
+	@Test
+	void accountCreatedWithoutOrWithEmptyEmailHasNone() throws Exception {
+		mvc.perform(crear("carlos", "Rosa", "rosa", PASSWORD, "USER"))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.email").value(nullValue()));
+		mvc.perform(crearConEmail("carlos", "Luis", "luis", "   ", PASSWORD, "USER"))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.email").value(nullValue()));
+	}
+
+	@Test
+	void emailAlreadyUsedWithOtherCapitalsGets409() throws Exception {
+		ponerEmail(operadora, "maria@correo.example");
+
+		mvc.perform(crearConEmail("carlos", "Rosa", "rosa", "MARIA@correo.example", PASSWORD, "USER"))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.detail").value(containsString("maria@correo.example")));
+		org.assertj.core.api.Assertions.assertThat(usuarioRepository.existsByUsername("rosa")).isFalse();
+
+		mvc.perform(email("carlos", admin.getId(), "Maria@Correo.example"))
+				.andExpect(status().isConflict());
+	}
+
+	@Test
+	void invalidEmailGets400() throws Exception {
+		for (String malo : new String[] { "rosa", "rosa@", "@correo.example", "rosa@correo", "ro sa@correo.example",
+				"rosa@@correo.example", "rosa@correo.example" + "x".repeat(250) }) {
+			mvc.perform(crearConEmail("carlos", "Rosa", "rosa", malo, PASSWORD, "USER"))
+					.andExpect(status().isBadRequest());
+			mvc.perform(email("carlos", operadora.getId(), malo))
+					.andExpect(status().isBadRequest());
+		}
+	}
+
+	@Test
+	void adminSetsChangesAndRemovesAUsersEmail() throws Exception {
+		mvc.perform(email("carlos", operadora.getId(), "Maria@Correo.example"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.email").value("maria@correo.example"));
+		mvc.perform(login("maria@correo.example", PASSWORD)).andExpect(status().isOk());
+
+		mvc.perform(email("carlos", operadora.getId(), "maria.nueva@correo.example"))
+				.andExpect(status().isOk());
+		mvc.perform(login("maria@correo.example", PASSWORD)).andExpect(status().isUnauthorized());
+		mvc.perform(login("maria.nueva@correo.example", PASSWORD)).andExpect(status().isOk());
+
+		mvc.perform(email("carlos", operadora.getId(), ""))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.email").value(nullValue()));
+		mvc.perform(login("maria.nueva@correo.example", PASSWORD)).andExpect(status().isUnauthorized());
+		mvc.perform(login("maria", PASSWORD)).andExpect(status().isOk());
+	}
+
+	@Test
+	void savingTheSameEmailAgainIsNotAConflict() throws Exception {
+		ponerEmail(operadora, "maria@correo.example");
+
+		mvc.perform(email("carlos", operadora.getId(), "maria@correo.example"))
+				.andExpect(status().isOk());
+	}
+
+	@Test
+	void adminChangesOwnEmailButNotOtherAdminsOrTheSuperUsers() throws Exception {
+		mvc.perform(email("carlos", admin.getId(), "carlos@correo.example"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.email").value("carlos@correo.example"));
+
+		mvc.perform(email("carlos", otroAdmin.getId(), "ana@correo.example"))
+				.andExpect(status().isForbidden());
+		mvc.perform(email("carlos", superUser.getId(), "samuel@correo.example"))
+				.andExpect(status().isForbidden());
+		mvc.perform(email("samuel", otroAdmin.getId(), "ana@correo.example"))
+				.andExpect(status().isOk());
+	}
+
+	@Test
+	void changingTheEmailKeepsSessionsOpen() throws Exception {
+		String tokenMaria = bearer("maria");
+
+		mvc.perform(email("carlos", operadora.getId(), "maria@correo.example")).andExpect(status().isOk());
+
+		mvc.perform(get("/api/auth/me").header(HttpHeaders.AUTHORIZATION, tokenMaria))
+				.andExpect(status().isOk());
+	}
+
+	@Test
+	void userCannotChangeEmailsAndUnknownAccountGets404() throws Exception {
+		mvc.perform(email("maria", operadora.getId(), "maria@correo.example"))
+				.andExpect(status().isForbidden());
+		mvc.perform(email("carlos", 999_999L, "nadie@correo.example"))
+				.andExpect(status().isNotFound());
+	}
+
 	// --- PATCH /api/usuarios/{id}/estado -------------------------------------------
 
 	@Test
@@ -223,6 +329,27 @@ class UsuarioControllerTests {
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"nombre\":\"%s\",\"username\":\"%s\",\"password\":\"%s\",\"rol\":\"%s\"}"
 						.formatted(nombre, username, password, rol));
+	}
+
+	private MockHttpServletRequestBuilder crearConEmail(String actor, String nombre, String username, String email,
+			String password, String rol) throws Exception {
+		return post("/api/usuarios")
+				.header(HttpHeaders.AUTHORIZATION, bearer(actor))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"nombre\":\"%s\",\"username\":\"%s\",\"email\":\"%s\",\"password\":\"%s\",\"rol\":\"%s\"}"
+						.formatted(nombre, username, email, password, rol));
+	}
+
+	private MockHttpServletRequestBuilder email(String actor, Long id, String email) throws Exception {
+		return patch("/api/usuarios/{id}/email", id)
+				.header(HttpHeaders.AUTHORIZATION, bearer(actor))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"email\":\"%s\"}".formatted(email));
+	}
+
+	private void ponerEmail(Usuario usuario, String email) {
+		usuario.setEmail(email);
+		usuarioRepository.save(usuario);
 	}
 
 	private MockHttpServletRequestBuilder estado(String actor, Long id, boolean activo) throws Exception {

@@ -1,6 +1,7 @@
 package com.sam.erp;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 
@@ -8,12 +9,17 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Checks that Flyway builds the MVP schema from scratch on an empty PostgreSQL 16. */
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
 class FlywayMigrationTests {
+
+	private static final String INSERTAR_USUARIO =
+			"INSERT INTO usuarios (nombre, username, email, password_hash, rol) VALUES ('Prueba', ?, ?, 'x', 'USER')";
 
 	@Autowired
 	private JdbcTemplate jdbcTemplate;
@@ -24,7 +30,7 @@ class FlywayMigrationTests {
 				"SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank",
 				String.class);
 
-		assertThat(applied).contains("1");
+		assertThat(applied).contains("1", "2", "3");
 	}
 
 	@Test
@@ -43,6 +49,32 @@ class FlywayMigrationTests {
 		Integer users = jdbcTemplate.queryForObject("SELECT count(*) FROM usuarios", Integer.class);
 
 		assertThat(users).isZero();
+	}
+
+	@Test
+	@Transactional   // rolled back: leaves usuarios empty for the other tests
+	void emailMustBeLowercase() {
+		assertThatThrownBy(() -> jdbcTemplate.update(INSERTAR_USUARIO, "ana", "Ana@Correo.example"))
+				.isInstanceOf(DataIntegrityViolationException.class)
+				.hasMessageContaining("ck_usuarios_email_minusculas");
+	}
+
+	@Test
+	@Transactional
+	void usernameCannotContainAnAtSign() {
+		assertThatThrownBy(() -> jdbcTemplate.update(INSERTAR_USUARIO, "ana@correo.example", null))
+				.isInstanceOf(DataIntegrityViolationException.class)
+				.hasMessageContaining("ck_usuarios_username_sin_arroba");
+	}
+
+	@Test
+	@Transactional
+	void manyAccountsCanHaveNoEmail() {
+		jdbcTemplate.update(INSERTAR_USUARIO, "ana", null);
+		jdbcTemplate.update(INSERTAR_USUARIO, "luis", null);
+
+		assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM usuarios WHERE email IS NULL", Integer.class))
+				.isEqualTo(2);
 	}
 
 	@Test

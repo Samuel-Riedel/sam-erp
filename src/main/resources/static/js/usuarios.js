@@ -1,12 +1,13 @@
 /**
  * Usuarios: the accounts that can log in to SAM (ADMIN and SUPER_USER only).
- * List, create, activate/deactivate and reset a forgotten password.
+ * List, create, activate/deactivate, reset a forgotten password and set the
+ * optional email each person can log in with instead of their username.
  *
  * Same rules as the server (UsuarioService), so buttons that would only get a
  * "not allowed" answer are not shown: an ADMIN manages USER accounts only, a
  * SUPER_USER any account, and nobody deactivates or resets their own account
- * here (their own password is changed with "Cambiar contraseña"). The server
- * checks every rule again anyway.
+ * here (their own password is changed with "Cambiar contraseña"). Anyone here
+ * can change their own email. The server checks every rule again anyway.
  */
 
 import { api } from './api.js';
@@ -20,6 +21,9 @@ export const ROLES = {
 };
 
 const PATRON_USERNAME = /^[a-z0-9._-]{3,50}$/;
+/** Same as EmailUsuario.PATRON on the server; checked after trimming and lowercasing. */
+const PATRON_EMAIL = /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/;
+const EMAIL_MAXIMO = 254;
 const PASSWORD_MINIMO = 8;
 const PASSWORD_MAXIMO = 72; // the most BCrypt can use, same as the server
 
@@ -81,6 +85,12 @@ function tarjetaCuenta(cuenta, actual, recargar) {
 	const rol = ROLES[cuenta.rol] ?? { nombre: cuenta.rol, detalle: '' };
 
 	let acciones = null;
+	if (gestionable || esPropia) {
+		const email = el('button', { type: 'button', class: `${CLASE_BOTON_SECUNDARIO} text-marca-700 ring-marca-600` },
+			cuenta.email ? 'Cambiar email' : 'Añadir email');
+		email.addEventListener('click', () => abrirEmail(cuenta, esPropia, recargar));
+		acciones = el('div', 'mt-3 flex flex-wrap gap-2', email);
+	}
 	if (gestionable) {
 		const restablecer = el('button', { type: 'button', class: `${CLASE_BOTON_SECUNDARIO} text-marca-700 ring-marca-600` },
 			'Restablecer contraseña');
@@ -90,9 +100,10 @@ function tarjetaCuenta(cuenta, actual, recargar) {
 			class: `${CLASE_BOTON_SECUNDARIO} ${cuenta.activo ? 'text-red-700 ring-red-300' : 'text-marca-700 ring-marca-600'}`,
 		}, cuenta.activo ? 'Desactivar' : 'Activar');
 		estado.addEventListener('click', () => cambiarEstado(cuenta, recargar));
-		acciones = el('div', 'mt-3 flex flex-wrap gap-2', restablecer, estado);
+		acciones.append(restablecer, estado);
 	} else if (esPropia) {
-		acciones = el('p', 'mt-3 text-xs text-slate-500', 'Es su cuenta. Su contraseña se cambia en «Cambiar contraseña».');
+		acciones = el('div', null, acciones,
+			el('p', 'mt-2 text-xs text-slate-500', 'Es su cuenta. Su contraseña se cambia en «Cambiar contraseña».'));
 	}
 
 	return el('li', `rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 ${cuenta.activo ? '' : 'opacity-70'}`,
@@ -103,7 +114,8 @@ function tarjetaCuenta(cuenta, actual, recargar) {
 					el('span', 'font-medium text-slate-700', cuenta.username),
 					el('span', 'rounded-full bg-slate-100 px-2 py-0.5 text-slate-700', rol.nombre),
 					esPropia && el('span', 'rounded-full bg-marca-50 px-2 py-0.5 text-marca-800 ring-1 ring-marca-100', 'Usted'),
-					!cuenta.activo && el('span', 'rounded-full bg-red-50 px-2 py-0.5 text-red-700 ring-1 ring-red-200', 'Inactiva')))),
+					!cuenta.activo && el('span', 'rounded-full bg-red-50 px-2 py-0.5 text-red-700 ring-1 ring-red-200', 'Inactiva')),
+				cuenta.email && el('p', 'mt-1 break-all text-xs text-slate-500', cuenta.email))),
 		el('p', 'mt-2 text-xs text-slate-400', `${rol.detalle} Creada el ${fechaCorta(cuenta.creadoEn.slice(0, 10))}.`),
 		acciones);
 }
@@ -138,6 +150,7 @@ function abrirNuevaCuenta(actual, alTerminar) {
 		id: 'usr-username', type: 'text', maxlength: 50, autocomplete: 'off', autocapitalize: 'none', spellcheck: false,
 		class: CLASE_CAMPO, placeholder: 'maria',
 	});
+	const email = campoEmail('usr-email');
 	const permitidos = rolesGestionables(actual.rol);
 	const rol = el('select', { id: 'usr-rol', class: CLASE_CAMPO },
 		...permitidos.map((r) => el('option', { value: r }, `${ROLES[r].nombre} (${r})`)));
@@ -154,11 +167,13 @@ function abrirNuevaCuenta(actual, alTerminar) {
 	});
 
 	const { formulario, error, guardar } = formularioBase('Nueva cuenta',
-		'La persona entra con este usuario y contraseña. Dígale la contraseña en persona, no por mensaje.',
+		'La persona entra con este usuario (o su email) y la contraseña. Dígale la contraseña en persona, no por mensaje.',
 		'Crear cuenta', [
 			campo('usr-nombre', 'Nombre', nombre),
 			campo('usr-username', 'Usuario para entrar', username,
 				'De 3 a 50 caracteres: minúsculas, números, punto, guion o guion bajo. No se puede cambiar después.'),
+			campo('usr-email', 'Email (opcional)', email,
+				'Para entrar con el email en vez del usuario. Déjelo vacío si la persona no usa email.'),
 			el('div', null, el('label', { for: 'usr-rol', class: 'block text-sm font-medium text-slate-700' }, 'Rol'), rol, ayudaRol),
 			...claves.bloques,
 		]);
@@ -169,13 +184,14 @@ function abrirNuevaCuenta(actual, alTerminar) {
 		const datos = {
 			nombre: nombre.value.trim(),
 			username: username.value.trim(),
+			email: email.value.trim().toLowerCase(),
 			password: claves.nueva.value,
 			rol: rol.value,
 		};
 		const problema = validarCuenta(datos, claves.repetir.value);
 		if (problema) {
 			mostrarError(error, problema.mensaje);
-			({ nombre, username, password: claves.nueva, repetir: claves.repetir })[problema.campo]?.focus();
+			({ nombre, username, email, password: claves.nueva, repetir: claves.repetir })[problema.campo]?.focus();
 			return;
 		}
 		guardar.disabled = true;
@@ -191,6 +207,44 @@ function abrirNuevaCuenta(actual, alTerminar) {
 		}
 	});
 	nombre.focus();
+}
+
+// --- email -------------------------------------------------------------------
+
+function abrirEmail(cuenta, esPropia, recargar) {
+	const email = campoEmail('eml-email');
+	email.value = cuenta.email ?? '';
+	const titulo = esPropia ? 'Su email' : `Email de ${cuenta.nombre}`;
+	const { formulario, error, guardar } = formularioBase(titulo,
+		`${esPropia ? 'Podrá' : 'La persona podrá'} entrar con este email o con su usuario «${cuenta.username}». `
+			+ 'Déjelo vacío para quitarlo. La contraseña no cambia.',
+		'Guardar', [campo('eml-email', 'Email', email)]);
+	const dialogo = ventana(titulo, formulario);
+
+	formulario.addEventListener('submit', async (evento) => {
+		evento.preventDefault();
+		const nuevo = email.value.trim().toLowerCase();
+		const problema = validarEmail(nuevo);
+		if (problema) {
+			mostrarError(error, problema.mensaje);
+			email.focus();
+			return;
+		}
+		guardar.disabled = true;
+		error.hidden = true;
+		try {
+			await api(`/api/usuarios/${encodeURIComponent(cuenta.id)}/email`, {
+				method: 'PATCH', body: { email: nuevo },
+			});
+			dialogo.close();
+			avisar(nuevo ? `Email guardado: ${nuevo}.` : `Email quitado. ${cuenta.nombre} entra solo con el usuario.`);
+			recargar();
+		} catch (e) {
+			mostrarError(error, e.message);
+			guardar.disabled = false;
+		}
+	});
+	email.focus();
 }
 
 // --- reset password -----------------------------------------------------------
@@ -242,7 +296,15 @@ export function validarCuenta(datos, repetir) {
 			mensaje: 'El usuario debe tener de 3 a 50 caracteres: minúsculas, números, punto, guion o guion bajo.',
 		};
 	}
-	return validarPassword(datos.password, repetir);
+	return validarEmail(datos.email) ?? validarPassword(datos.password, repetir);
+}
+
+/** Empty is fine (no email). Expects the text already trimmed and lowercased. Returns {campo, mensaje} or null. */
+export function validarEmail(email) {
+	if (email && (email.length > EMAIL_MAXIMO || !PATRON_EMAIL.test(email))) {
+		return { campo: 'email', mensaje: 'Escriba un email válido, por ejemplo nombre@gmail.com, o déjelo vacío.' };
+	}
+	return null;
 }
 
 /** Returns {campo, mensaje} for the first problem, or null. */
@@ -266,6 +328,13 @@ function campo(id, etiqueta, control, ayuda) {
 		el('label', { for: id, class: 'block text-sm font-medium text-slate-700' }, etiqueta),
 		control,
 		ayuda && el('p', 'mt-1 text-xs text-slate-500', ayuda));
+}
+
+function campoEmail(id) {
+	return el('input', {
+		id, type: 'email', inputmode: 'email', maxlength: EMAIL_MAXIMO, autocomplete: 'off', autocapitalize: 'none',
+		spellcheck: false, class: CLASE_CAMPO, placeholder: 'nombre@gmail.com',
+	});
 }
 
 /** "Contraseña" + "Repita la contraseña" + "Mostrar" checkbox. */
