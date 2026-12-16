@@ -8,8 +8,8 @@
 # build. Run `./mvnw test` before building (they are the gate for every commit).
 #
 # Build:  docker compose -f docker-compose.prod.yml --env-file .env.prod build
-# The base images are multi-arch: the same file builds on the homelab (amd64)
-# and on an Oracle Cloud Ampere VM (arm64).
+# The base images are multi-arch: the same file builds on the homelab and on the
+# Google Cloud e2-micro VM (both amd64) or on an ARM server (arm64).
 # =============================================================================
 
 FROM eclipse-temurin:21-jdk AS build
@@ -46,4 +46,5 @@ USER sam
 EXPOSE 8080
 
 # MaxRAMPercentage: the heap follows the container's memory limit instead of the VM's total RAM.
+# docker-compose.prod.yml overrides it with a fixed -Xmx (JAVA_TOOL_OPTIONS) for the 1 GB VM.
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "org.springframework.boot.loader.launch.JarLauncher"]

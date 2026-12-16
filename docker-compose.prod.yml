@@ -1,11 +1,12 @@
 # =============================================================================
-# SAM: PRODUCTION stack (Oracle Cloud Always Free VM). Do NOT run it in the
-# homelab: there the app uses the existing homelab-postgres (see CLAUDE.md).
+# SAM: PRODUCTION stack (Google Cloud free e2-micro VM: 2 shared vCPUs, 1 GB RAM).
+# Do NOT run it in the homelab: there the app uses the existing homelab-postgres
+# (see CLAUDE.md). Memory settings below are sized for 1 GB RAM + 2 GB swap.
 #
 #   cp .env.prod.example .env.prod      # fill in the real secrets (chmod 600)
 #   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 #
-# Step-by-step server setup: deploy/GUIA-ORACLE-ES.md
+# Step-by-step server setup: deploy/GUIA-GOOGLE-ES.md
 #
 # --env-file .env.prod matters: without it Compose would read .env (the local
 # development file) instead.
@@ -25,7 +26,23 @@ services:
       TZ: America/Tegucigalpa
       PGTZ: America/Tegucigalpa
     # Server default timezone too (the database and role also set it, see the init script).
-    command: ["postgres", "-c", "timezone=America/Tegucigalpa", "-c", "log_timezone=America/Tegucigalpa"]
+    # Small memory settings: a few users and a small database fit easily in 1 GB.
+    command:
+      - postgres
+      - -c
+      - timezone=America/Tegucigalpa
+      - -c
+      - log_timezone=America/Tegucigalpa
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - max_connections=20
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - effective_cache_size=256MB
     volumes:
       - sam-db:/var/lib/postgresql/data
       - ./deploy/postgres-init:/docker-entrypoint-initdb.d:ro
@@ -49,6 +66,11 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env.prod}
       JWT_SECRET: ${JWT_SECRET:?Falta JWT_SECRET en .env.prod}
       TZ: America/Tegucigalpa
+      # Memory for 1 GB RAM: fixed 256 MB heap (overrides the image's MaxRAMPercentage),
+      # the lightest garbage collector, few web threads and few database connections.
+      JAVA_TOOL_OPTIONS: "-Xmx256m -XX:+UseSerialGC -Xss512k -XX:ReservedCodeCacheSize=64m"
+      SERVER_TOMCAT_THREADS_MAX: "20"
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
       # Default profile = production: the dev seed (test accounts) is never loaded.
       SPRING_PROFILES_ACTIVE: ""
       # Behind Caddy: trust its X-Forwarded-* headers so the app knows the
