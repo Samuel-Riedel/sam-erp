@@ -1,0 +1,10 @@
+[Unit]
+Description=SAM: copia diaria a las 11:00 p. m. de Honduras
+
+[Timer]
+OnCalendar=*-*-* 23:00:00 America/Tegucigalpa
+# If the VM was off at 11:00 p.m., make the copy as soon as it starts.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

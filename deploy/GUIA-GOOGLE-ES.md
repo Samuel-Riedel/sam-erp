@@ -199,6 +199,34 @@ Después, **borra las tres líneas `SAM_PRIMERA_CUENTA_*` de `.env.prod`** (`nan
 y reinicia la app (`sam up -d app`): ya no hacen falta, y así la contraseña no queda en
 un archivo del servidor. Desde tu cuenta creas la de tu hermano (ADMIN).
 
+## 10. Copias de seguridad diarias al homelab
+
+La VM hace una copia de la base de datos cada noche (11:00 p. m. de Honduras) y guarda las 7 últimas.
+El homelab se las descarga cada hora a su disco secundario (`/mnt/hdd2/sam-backups`) y guarda
+30 diarias más una por mes durante un año. Si el homelab pasa 3 días sin descargar, la VM avisa por
+Telegram (@wolfie_monitor_bot). Todo el detalle está en el manual `sam-copias-ES.md` del homelab.
+
+1. **En el homelab**, crea la carpeta del disco secundario (pide tu contraseña de `sudo`):
+   ```bash
+   sudo mkdir /mnt/hdd2/sam-backups && sudo chown samuel_riedel: /mnt/hdd2/sam-backups
+   ```
+2. **En el homelab**, copia la llave pública de las copias (una línea que empieza por `ssh-ed25519`).
+   Es pública: no pasa nada si alguien la ve.
+   ```bash
+   cat ~/.ssh/sam_copias.pub
+   ```
+3. **En la VM**, instala las copias pegando esa línea entre comillas:
+   ```bash
+   cd ~/sam-erp && git pull && sudo deploy/copias/instalar-en-vm.sh "ssh-ed25519 AAAA... sam-copias@homelab"
+   ```
+   Te pedirá el `TELEGRAM_TOKEN` y el `TELEGRAM_CHAT_ID`: cópialos del archivo
+   `~/web-visits-notifier/.env` del homelab (el token no se ve al pegarlo). Al terminar llega un
+   mensaje de prueba a Telegram y se hace la primera copia.
+4. **En el homelab**, descarga ya la primera copia, sin esperar a la hora en punto:
+   ```bash
+   ~/sam-copias/descargar-copias.sh && ls -lh /mnt/hdd2/sam-backups/diarias/
+   ```
+
 ---
 
 ## Cheat sheet (en la VM, dentro de `~/sam-erp`)
@@ -217,6 +245,9 @@ Para abreviar: `alias sam='docker compose -f docker-compose.prod.yml --env-file 
 | `free -h` | Muestra cuánta memoria (RAM y swap) se está usando. |
 | `docker stats --no-stream` | Muestra cuánta memoria y CPU usa cada contenedor. |
 | `df -h /` | Muestra cuánto disco queda libre (son 30 GB). |
+| `sudo ls -lh /var/backups/sam/` | Muestra las 7 copias diarias de la base de datos que guarda la VM. |
+| `sudo systemctl start sam-copia.service` | Hace una copia de la base de datos ahora (sin esperar a la noche). |
+| `sudo journalctl -u sam-copia -n 30` | Muestra cómo fueron las últimas copias y, si alguna falló, por qué. |
 
 ⚠️ **Nunca** `sam down -v`: la `-v` borra los volúmenes, es decir, **toda la base de datos**
 y los certificados.
@@ -240,3 +271,4 @@ y los certificados.
 - 2026-12-14: primera cuenta SUPER_USER desde `.env.prod`.
 - 2026-12-16: Oracle no daba VM ("Out of host capacity"); se cambia a **Google Cloud `e2-micro`**.
   Memoria ajustada para 1 GB (Java 256 MB, PostgreSQL pequeño), límite de logs de Docker.
+- 2026-12-17: copias diarias al homelab (tarea 6.3, paso 10).

@@ -1,0 +1,8 @@
+[Unit]
+Description=SAM: copia diaria de la base de datos
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/sam-copia-diaria

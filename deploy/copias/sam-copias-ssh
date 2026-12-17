@@ -1,0 +1,8 @@
+#!/bin/sh
+# SAM: the only thing the homelab's backup key can do on the VM (forced command in authorized_keys).
+#   "recibido"     -> records that the homelab downloaded the copies (for the 3-day alert).
+#   anything else  -> rsync READ-ONLY of /var/backups/sam (rrsync refuses any other command or folder).
+case "$SSH_ORIGINAL_COMMAND" in
+    recibido) touch "${SAM_COPIAS_ESTADO:-/var/lib/sam-copias}/ultimo-recibido" ;;
+    *) exec /usr/bin/rrsync -ro "${SAM_COPIAS_CARPETA:-/var/backups/sam}" ;;
+esac
