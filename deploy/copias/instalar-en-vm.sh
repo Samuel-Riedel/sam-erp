@@ -24,7 +24,11 @@ id samcopias > /dev/null 2>&1 || useradd --system --create-home --home-dir /var/
 # "*" = no password login possible, but not "locked" (a locked account cannot use SSH keys either).
 usermod -p '*' samcopias
 install -d -m 755 -o samcopias -g samcopias /var/lib/sam-copias
-install -d -m 750 -o root -g samcopias /var/backups/sam
+# 2750: the "2" (setgid) makes every new copy inherit the samcopias group, so samcopias can read it
+# (the copy is written by root; without it the file's group would be root and the download fails).
+install -d -m 2750 -o root -g samcopias /var/backups/sam
+chmod 2750 /var/backups/sam
+find /var/backups/sam -maxdepth 1 -name 'sam-*.dump' -exec chgrp samcopias {} +
 install -d -m 700 -o samcopias -g samcopias /var/lib/sam-copias/.ssh
 # restrict: no shell, no port forwarding; command=: whatever the key asks, only sam-copias-ssh runs.
 echo "restrict,command=\"/usr/local/bin/sam-copias-ssh\" $LLAVE" > /var/lib/sam-copias/.ssh/authorized_keys
