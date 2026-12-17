@@ -9,11 +9,14 @@ import org.springframework.transaction.annotation.Transactional;
 import com.sam.erp.clientes.dto.ActualizarClienteRequest;
 import com.sam.erp.clientes.dto.ClienteResponse;
 import com.sam.erp.clientes.dto.CrearClienteRequest;
+import com.sam.erp.config.ConflictoException;
 import com.sam.erp.config.RecursoNoEncontradoException;
 
 /**
- * Customer directory. Customers are never deleted (the kardex points to them):
- * a customer who stops buying is deactivated with {@code activo = false}.
+ * Customer directory. A customer who stops buying is deactivated with
+ * {@code activo = false}. Deleting is only for mistakes (a duplicate, a test
+ * record) and only while the customer has no movements: once the kardex points
+ * to a customer, that record stays forever (business rule 3).
  */
 @Service
 public class ClienteService {
@@ -70,6 +73,23 @@ public class ClienteService {
 		cliente.setNotas(limpiar(request.notas()));
 		cliente.setActivo(request.activo());
 		return ClienteResponse.from(cliente);
+	}
+
+	/**
+	 * Deletes a customer that has no movements (SUPER_USER only, checked in the
+	 * controller). With movements: 409, deactivate it instead. The database's
+	 * ON DELETE RESTRICT on the kardex backs this up if a sale arrives at the
+	 * same moment.
+	 */
+	@Transactional
+	public void borrar(Long id) {
+		Cliente cliente = cargar(id);
+		if (clienteRepository.tieneMovimientos(id)) {
+			throw new ConflictoException("No se puede borrar a " + cliente.getNombre() + " (" + cliente.getCodigoCliente()
+					+ "): tiene movimientos en el kardex. Desactívelo en su lugar.");
+		}
+		clienteRepository.delete(cliente);
+		clienteRepository.flush();
 	}
 
 	private Cliente cargar(Long id) {

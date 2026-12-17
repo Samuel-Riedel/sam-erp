@@ -2,6 +2,8 @@
  * Clientes: customer directory. Quick lookup by name, phone or CLI code,
  * quick registration and editing (contact, type, repurchase cycle, notes,
  * active flag). Every logged-in role can do all of it (business rule 6).
+ * A SUPER_USER can also delete a customer entered by mistake, but only while it
+ * has no movements: the server refuses it otherwise (the kardex keeps its customers).
  *
  * The form checks the same rules as the server (CrearClienteRequest /
  * ActualizarClienteRequest) so mistakes are explained in Spanish before
@@ -9,7 +11,7 @@
  */
 
 import { api } from './api.js';
-import { avisar, el } from './dom.js';
+import { avisar, confirmar, el } from './dom.js';
 import { fechaCorta } from './honduras.js';
 import {
 	OTRO_PAIS, PAISES, PESTANA_WHATSAPP, enlaceWhatsApp, numeroInternacional, separarTelefono, unirTelefono,
@@ -26,8 +28,12 @@ const TIPOS = {
 
 const CLASE_CAMPO = 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base focus:border-marca-600 focus:outline-none focus:ring-2 focus:ring-marca-600/30';
 
-/** @param {HTMLElement} contenedor */
-export function pintarClientes(contenedor) {
+/**
+ * @param {HTMLElement} contenedor
+ * @param {{rol: string}} actual the logged-in account
+ */
+export function pintarClientes(contenedor, actual) {
+	const puedeBorrar = actual?.rol === 'SUPER_USER';
 	const buscador = el('input', {
 		type: 'search',
 		placeholder: 'Nombre, teléfono o CLI-0001',
@@ -61,7 +67,7 @@ export function pintarClientes(contenedor) {
 		try {
 			const clientes = await api(`/api/clientes?${consulta}`);
 			if (numero === peticion) {
-				pintarLista(lista, clientes, cargar, Boolean(buscador.value.trim()));
+				pintarLista(lista, clientes, cargar, Boolean(buscador.value.trim()), puedeBorrar);
 			}
 		} catch (error) {
 			if (numero === peticion) {
@@ -77,12 +83,12 @@ export function pintarClientes(contenedor) {
 		espera = setTimeout(cargar, ESPERA_BUSQUEDA_MS);
 	});
 	inactivos.addEventListener('change', cargar);
-	nuevo.addEventListener('click', () => abrirFormulario(null, cargar));
+	nuevo.addEventListener('click', () => abrirFormulario(null, cargar, false));
 
 	cargar();
 }
 
-function pintarLista(lista, clientes, recargar, buscando) {
+function pintarLista(lista, clientes, recargar, buscando, puedeBorrar) {
 	if (clientes.length === 0) {
 		lista.replaceChildren(el('p', 'rounded-xl bg-white px-4 py-6 text-center text-sm text-slate-500 ring-1 ring-slate-200',
 			buscando ? 'Ningún cliente coincide con la búsqueda.' : 'Todavía no hay clientes registrados.'));
@@ -90,15 +96,15 @@ function pintarLista(lista, clientes, recargar, buscando) {
 	}
 	lista.replaceChildren(
 		el('p', 'mb-3 text-sm text-slate-500', clientes.length === 1 ? '1 cliente' : `${clientes.length} clientes`),
-		el('ul', 'grid gap-3 lg:grid-cols-2', ...clientes.map((c) => tarjetaCliente(c, recargar))));
+		el('ul', 'grid gap-3 lg:grid-cols-2', ...clientes.map((c) => tarjetaCliente(c, recargar, puedeBorrar))));
 }
 
-function tarjetaCliente(c, recargar) {
+function tarjetaCliente(c, recargar, puedeBorrar) {
 	const editar = el('button', {
 		type: 'button',
 		class: 'rounded-lg px-3 py-1.5 text-sm font-medium text-marca-700 ring-1 ring-marca-600 hover:bg-marca-50',
 	}, 'Editar');
-	editar.addEventListener('click', () => abrirFormulario(c, recargar));
+	editar.addEventListener('click', () => abrirFormulario(c, recargar, puedeBorrar));
 
 	return el('li', `rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 ${c.activo ? '' : 'opacity-70'}`,
 		el('div', 'flex items-start justify-between gap-3',
@@ -143,7 +149,7 @@ function contactoTelefono(c) {
  * @param {object|null} cliente null to register a new one
  * @param {() => void} alTerminar called after a successful save
  */
-function abrirFormulario(cliente, alTerminar) {
+function abrirFormulario(cliente, alTerminar, puedeBorrar) {
 	const editando = Boolean(cliente);
 	const campo = (id, etiqueta, control, ayuda) => el('div', null,
 		el('label', { for: id, class: 'block text-sm font-medium text-slate-700' }, ...etiqueta),
@@ -203,6 +209,9 @@ function abrirFormulario(cliente, alTerminar) {
 	const cancelar = el('button', {
 		type: 'button', class: 'rounded-lg px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100',
 	}, 'Cancelar');
+	const borrar = editando && puedeBorrar && el('button', {
+		type: 'button', class: 'mr-auto rounded-lg px-3 py-2.5 text-sm font-medium text-red-700 hover:bg-red-50',
+	}, 'Borrar cliente');
 
 	const formulario = el('form', { class: 'space-y-4 p-5', novalidate: true },
 		el('div', null,
@@ -226,7 +235,7 @@ function abrirFormulario(cliente, alTerminar) {
 				el('span', 'block text-xs text-slate-500',
 					'Si lo desactiva, deja de salir en la lista y en "Clientes por contactar". Su historial se conserva.'))),
 		error,
-		el('div', 'flex justify-end gap-2', cancelar, guardar));
+		el('div', 'flex justify-end gap-2', borrar, cancelar, guardar));
 
 	const dialogo = el('dialog', {
 		class: 'm-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl bg-white p-0 shadow-xl backdrop:bg-slate-900/50',
@@ -235,6 +244,30 @@ function abrirFormulario(cliente, alTerminar) {
 
 	cancelar.addEventListener('click', () => dialogo.close());
 	dialogo.addEventListener('close', () => dialogo.remove());
+
+	if (borrar) {
+		borrar.addEventListener('click', async () => {
+			const seguro = await confirmar(`¿Borrar a ${cliente.nombre}?`,
+				`Se borra ${cliente.codigoCliente} para siempre. Solo es posible si nunca se le registró una venta; `
+					+ 'si ya tiene ventas, desactívelo en lugar de borrarlo.',
+				'Sí, borrar', { peligro: true });
+			if (!seguro) {
+				return;
+			}
+			borrar.disabled = true;
+			error.hidden = true;
+			try {
+				await api(`/api/clientes/${encodeURIComponent(cliente.id)}`, { method: 'DELETE' });
+				dialogo.close();
+				avisar(`Cliente borrado: ${cliente.nombre} (${cliente.codigoCliente}).`);
+				alTerminar();
+			} catch (e) {
+				error.textContent = e.message;
+				error.hidden = false;
+				borrar.disabled = false;
+			}
+		});
+	}
 
 	formulario.addEventListener('submit', async (evento) => {
 		evento.preventDefault();

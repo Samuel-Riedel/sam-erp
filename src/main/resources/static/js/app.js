@@ -228,7 +228,7 @@ function pintarSeccion(seccion, parametros) {
 		return;
 	}
 	if (seccion.id === 'clientes') {
-		pintarClientes(contenido);
+		pintarClientes(contenido, usuario);
 		return;
 	}
 

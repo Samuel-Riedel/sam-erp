@@ -6,6 +6,8 @@ import java.util.List;
 import jakarta.validation.Valid;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -22,8 +24,9 @@ import com.sam.erp.clientes.dto.CrearClienteRequest;
 /**
  * Customer directory. Every logged-in role (USER, ADMIN, SUPER_USER) can look
  * up, register and edit customers (business rule 6: operators keep the
- * customer records), so there is no @PreAuthorize here: the URL rule
- * "/api/** needs USER" in SecurityConfig already covers it.
+ * customer records), so those need no @PreAuthorize: the URL rule
+ * "/api/** needs USER" in SecurityConfig already covers them. Deleting is the
+ * exception: SUPER_USER only.
  */
 @RestController
 @RequestMapping("/api/clientes")
@@ -64,6 +67,14 @@ public class ClienteController {
 	@PutMapping("/{id}")
 	public ClienteResponse actualizar(@PathVariable Long id, @Valid @RequestBody ActualizarClienteRequest request) {
 		return clienteService.actualizar(id, request);
+	}
+
+	/** Deletes a customer with no movements: 204. With movements 409, missing 404, not SUPER_USER 403. */
+	@DeleteMapping("/{id}")
+	@PreAuthorize("hasRole('SUPER_USER')")
+	public ResponseEntity<Void> borrar(@PathVariable Long id) {
+		clienteService.borrar(id);
+		return ResponseEntity.noContent().build();
 	}
 
 }

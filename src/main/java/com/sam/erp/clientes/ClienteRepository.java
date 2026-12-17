@@ -7,10 +7,17 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-/** Customer directory. There is no delete: customers are deactivated instead. */
+/**
+ * Customer directory. Customers with sales are never deleted (the kardex points to
+ * them): they are deactivated. Only a SUPER_USER can delete one with no movements.
+ */
 public interface ClienteRepository extends JpaRepository<Cliente, Long> {
 
 	Optional<Cliente> findByCodigoCliente(String codigoCliente);
+
+	/** True when any kardex movement points to this customer (then it can never be deleted). */
+	@Query("select count(m) > 0 from MovimientoInventario m where m.cliente.id = :clienteId")
+	boolean tieneMovimientos(@Param("clienteId") Long clienteId);
 
 	/**
 	 * Search by part of the name, phone or code (CLI-0001), any case. When the

@@ -3,6 +3,7 @@ package com.sam.erp.clientes;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -207,7 +208,51 @@ class ClienteControllerTests {
 				.andExpect(status().isNotFound());
 	}
 
+	// --- DELETE (SUPER_USER only, never with movements) ------------------------------
+
+	@Test
+	void superUserDeletesACustomerWithNoMovements() throws Exception {
+		String tokenSuper = nuevaCuenta("tecnico", Rol.SUPER_USER);
+		borrar(3, tokenSuper).andExpect(status().isNoContent());
+		mvc.perform(get("/api/clientes/3").header(HttpHeaders.AUTHORIZATION, tokenUser))
+				.andExpect(status().isNotFound());
+		borrar(3, tokenSuper).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void onlySuperUserCanDelete() throws Exception {
+		borrar(3, tokenUser).andExpect(status().isForbidden());
+		borrar(3, nuevaCuenta("carlos", Rol.ADMIN)).andExpect(status().isForbidden());
+		mvc.perform(get("/api/clientes/3").header(HttpHeaders.AUTHORIZATION, tokenUser))
+				.andExpect(status().isOk());
+	}
+
+	@Test
+	void customerWithMovementsIsNeverDeleted() throws Exception {
+		Long usuarioId = jdbcTemplate.queryForObject("SELECT id FROM usuarios WHERE username = 'maria'", Long.class);
+		jdbcTemplate.update("INSERT INTO productos (nombre, stock_actual) VALUES ('Cloro', 10)");
+		jdbcTemplate.update("""
+				INSERT INTO movimientos_inventario (producto_id, cliente_id, usuario_id, tipo_movimiento, cantidad)
+				VALUES (1, 2, ?, 'SALIDA', 1)
+				""", usuarioId);
+
+		borrar(2, nuevaCuenta("tecnico", Rol.SUPER_USER))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.detail", containsString("Desactívelo")));
+		mvc.perform(get("/api/clientes/2").header(HttpHeaders.AUTHORIZATION, tokenUser))
+				.andExpect(status().isOk());
+	}
+
 	// --- helpers -------------------------------------------------------------------
+
+	private ResultActions borrar(long id, String token) throws Exception {
+		return mvc.perform(delete("/api/clientes/" + id).header(HttpHeaders.AUTHORIZATION, token));
+	}
+
+	private String nuevaCuenta(String username, Rol rol) throws Exception {
+		usuarioRepository.save(new Usuario(username, username, passwordEncoder.encode(PASSWORD), rol));
+		return bearer(username);
+	}
 
 	private ResultActions buscar(String query) throws Exception {
 		return mvc.perform(get("/api/clientes" + query).header(HttpHeaders.AUTHORIZATION, tokenUser))
