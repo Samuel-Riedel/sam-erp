@@ -220,7 +220,7 @@ function pintarSeccion(seccion, parametros) {
 	contenido.replaceChildren();
 
 	if (seccion.id === 'inventario') {
-		pintarInventario(contenido);
+		pintarInventario(contenido, usuario);
 		return;
 	}
 	if (seccion.id === 'kardex') {

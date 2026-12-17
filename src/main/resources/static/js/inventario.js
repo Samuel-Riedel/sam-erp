@@ -1,6 +1,9 @@
 /**
  * Inventario: product list with search and low-stock alerts, plus the quick
  * "+ Entrada" / "− Salida" window with a preview of the resulting stock.
+ * ADMIN and SUPER_USER also create products ("+ Nuevo producto") and edit them
+ * (name, presentation, minimum stock, active). A new product starts with stock 0:
+ * stock only changes through movements, so every unit is in the kardex (rule 3).
  *
  * The preview is only a help: the server checks the stock again inside a
  * locked transaction (business rule 2), so two phones selling at once can
@@ -13,8 +16,17 @@ import { fechaCorta, hoyHonduras, sumarDias } from './honduras.js';
 
 const ESPERA_BUSQUEDA_MS = 250;
 
-/** @param {HTMLElement} contenedor */
-export function pintarInventario(contenedor) {
+/** Same as the server: only ADMIN (and SUPER_USER, above it) create and edit products. */
+export function puedeGestionarProductos(rol) {
+	return rol === 'ADMIN' || rol === 'SUPER_USER';
+}
+
+/**
+ * @param {HTMLElement} contenedor
+ * @param {{rol: string}} actual the logged-in account
+ */
+export function pintarInventario(contenedor, actual) {
+	const gestiona = puedeGestionarProductos(actual?.rol);
 	const buscador = el('input', {
 		type: 'search',
 		placeholder: 'Buscar por nombre o PROD-0001',
@@ -22,12 +34,19 @@ export function pintarInventario(contenedor) {
 		class: 'w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base focus:border-marca-600 focus:outline-none focus:ring-2 focus:ring-marca-600/30 sm:max-w-sm',
 	});
 	const soloBajo = el('input', { type: 'checkbox', class: 'h-4 w-4 accent-marca-700' });
+	const inactivos = el('input', { type: 'checkbox', class: 'h-4 w-4 accent-marca-700' });
+	const nuevo = el('button', {
+		type: 'button',
+		class: 'rounded-lg bg-marca-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-800',
+	}, '+ Nuevo producto');
 	const lista = el('div', 'mt-4');
 
 	contenedor.append(
-		el('div', 'flex flex-col gap-3 sm:flex-row sm:items-center',
+		el('div', 'flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center',
 			buscador,
-			el('label', 'inline-flex items-center gap-2 text-sm text-slate-700', soloBajo, 'Solo stock bajo')),
+			el('label', 'inline-flex items-center gap-2 text-sm text-slate-700', soloBajo, 'Solo stock bajo'),
+			gestiona && el('label', 'inline-flex items-center gap-2 text-sm text-slate-700', inactivos, 'Incluir inactivos'),
+			gestiona && el('div', 'sm:ml-auto', nuevo)),
 		lista);
 
 	let peticion = 0;
@@ -40,10 +59,14 @@ export function pintarInventario(contenedor) {
 		if (soloBajo.checked) {
 			consulta.set('stockBajo', 'true');
 		}
+		if (gestiona && inactivos.checked) {
+			consulta.set('incluirInactivos', 'true');
+		}
 		try {
 			const productos = await api(`/api/productos?${consulta}`);
 			if (numero === peticion) { // ignore answers to older searches
-				pintarLista(lista, productos, cargar);
+				const filtrando = Boolean(buscador.value.trim()) || soloBajo.checked;
+				pintarLista(lista, productos, cargar, { gestiona, filtrando });
 			}
 		} catch (error) {
 			if (numero === peticion) {
@@ -59,25 +82,33 @@ export function pintarInventario(contenedor) {
 		espera = setTimeout(cargar, ESPERA_BUSQUEDA_MS);
 	});
 	soloBajo.addEventListener('change', cargar);
+	inactivos.addEventListener('change', cargar);
+	nuevo.addEventListener('click', () => abrirFormularioProducto(null, cargar));
 
 	lista.append(el('p', 'text-sm text-slate-500', 'Cargando…'));
 	cargar();
 }
 
-function pintarLista(lista, productos, recargar) {
+function pintarLista(lista, productos, recargar, { gestiona, filtrando }) {
 	if (productos.length === 0) {
+		let texto = 'No hay productos que coincidan.';
+		if (!filtrando) {
+			texto = gestiona
+				? 'Todavía no hay productos. Pulse «+ Nuevo producto» para crear el primero.'
+				: 'Todavía no hay productos. Un administrador tiene que crearlos.';
+		}
 		lista.replaceChildren(el('p', 'rounded-xl bg-white px-4 py-6 text-center text-sm text-slate-500 ring-1 ring-slate-200',
-			'No hay productos que coincidan.'));
+			texto));
 		return;
 	}
-	const bajos = productos.filter((p) => p.stockBajo).length;
+	const bajos = productos.filter((p) => p.stockBajo && p.activo).length;
 	lista.replaceChildren(
 		bajos > 0 && el('p', 'mb-3 text-sm text-amber-800',
 			bajos === 1 ? '1 producto con stock bajo.' : `${bajos} productos con stock bajo.`),
-		el('ul', 'grid gap-3 lg:grid-cols-2', ...productos.map((p) => tarjetaProducto(p, recargar))));
+		el('ul', 'grid gap-3 lg:grid-cols-2', ...productos.map((p) => tarjetaProducto(p, recargar, gestiona))));
 }
 
-function tarjetaProducto(p, recargar) {
+function tarjetaProducto(p, recargar, gestiona) {
 	const entrada = el('button', {
 		type: 'button',
 		class: 'flex-1 rounded-lg bg-marca-700 px-3 py-2 text-sm font-semibold text-white hover:bg-marca-800 sm:flex-none',
@@ -90,21 +121,160 @@ function tarjetaProducto(p, recargar) {
 	}, '− Salida');
 	entrada.addEventListener('click', () => abrirMovimiento(p, 'ENTRADA', recargar));
 	salida.addEventListener('click', () => abrirMovimiento(p, 'SALIDA', recargar));
+	const editar = gestiona && el('button', {
+		type: 'button',
+		class: 'ml-auto rounded-lg px-3 py-1.5 text-sm font-medium text-marca-700 ring-1 ring-marca-600 hover:bg-marca-50',
+	}, 'Editar');
+	if (editar) {
+		editar.addEventListener('click', () => abrirFormularioProducto(p, recargar));
+	}
 
-	return el('li', `rounded-2xl bg-white p-4 shadow-sm ring-1 ${p.stockBajo ? 'ring-amber-300' : 'ring-slate-200'}`,
+	return el('li', `rounded-2xl bg-white p-4 shadow-sm ring-1 ${p.stockBajo && p.activo ? 'ring-amber-300' : 'ring-slate-200'} ${p.activo ? '' : 'opacity-70'}`,
 		el('div', 'flex items-start justify-between gap-3',
 			el('div', 'min-w-0',
 				el('p', 'font-semibold text-slate-900', p.nombre),
-				el('p', 'text-xs text-slate-500', p.codigoSku, p.presentacion ? ` · ${p.presentacion}` : '')),
+				el('p', 'text-xs text-slate-500', p.codigoSku, p.presentacion ? ` · ${p.presentacion}` : ''),
+				!p.activo && el('span', 'mt-1 inline-block rounded-full bg-red-50 px-2 py-0.5 text-xs text-red-700 ring-1 ring-red-200', 'Inactivo')),
 			el('div', 'shrink-0 text-right',
 				el('p', `text-2xl font-bold leading-none ${p.stockBajo ? 'text-amber-700' : 'text-slate-900'}`, p.stockActual),
 				el('p', 'mt-1 text-xs text-slate-500', `mín. ${p.stockMinimo}`))),
-		p.stockBajo && el('p', 'mt-2 inline-block rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 ring-1 ring-amber-200',
+		p.stockBajo && p.activo && el('p', 'mt-2 inline-block rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 ring-1 ring-amber-200',
 			p.stockActual === 0 ? 'Sin stock' : 'Stock bajo'),
 		el('div', 'mt-3 flex flex-wrap items-center gap-2',
-			entrada, salida,
+			// An inactive product cannot move stock (the server refuses it): reactivate it first.
+			p.activo && entrada, p.activo && salida,
 			el('a', { href: `#/kardex?producto=${encodeURIComponent(p.id)}`, class: 'px-2 py-2 text-sm font-medium text-marca-700 hover:underline' },
-				'Ver kardex')));
+				'Ver kardex'),
+			editar));
+}
+
+// --- new / edit product window ----------------------------------------------
+
+const NOMBRE_MAXIMO = 150;
+const PRESENTACION_MAXIMO = 100;
+const STOCK_MINIMO_MAXIMO = 1_000_000;
+
+/** Same limits as the server DTOs. Returns {campo, mensaje} for the first problem, or null. */
+export function validarProducto(datos) {
+	if (!datos.nombre) {
+		return { campo: 'nombre', mensaje: 'Escriba el nombre del producto.' };
+	}
+	if (datos.nombre.length > NOMBRE_MAXIMO) {
+		return { campo: 'nombre', mensaje: `El nombre es demasiado largo (máximo ${NOMBRE_MAXIMO} letras).` };
+	}
+	if (datos.presentacion && datos.presentacion.length > PRESENTACION_MAXIMO) {
+		return { campo: 'presentacion', mensaje: `La presentación es demasiado larga (máximo ${PRESENTACION_MAXIMO} letras).` };
+	}
+	if (!Number.isInteger(datos.stockMinimo) || datos.stockMinimo < 0 || datos.stockMinimo > STOCK_MINIMO_MAXIMO) {
+		return { campo: 'stockMinimo', mensaje: 'El stock mínimo debe ser un número entero entre 0 y 1.000.000.' };
+	}
+	return null;
+}
+
+/**
+ * Opens the window to create a product ({@code producto} null) or edit one.
+ * Never changes the stock: that only happens with "+ Entrada" / "− Salida".
+ */
+function abrirFormularioProducto(producto, alTerminar) {
+	const editando = Boolean(producto);
+	const campo = (id, etiqueta, control, ayuda) => el('div', null,
+		el('label', { for: id, class: 'block text-sm font-medium text-slate-700' }, ...etiqueta),
+		control,
+		ayuda && el('p', 'mt-1 text-xs text-slate-500', ayuda));
+
+	const nombre = el('input', {
+		id: 'prd-nombre', type: 'text', maxlength: NOMBRE_MAXIMO, required: true, autocomplete: 'off', class: CLASE_CAMPO,
+		placeholder: 'Ej.: Jabón líquido para trastes',
+	});
+	const presentacion = el('input', {
+		id: 'prd-presentacion', type: 'text', maxlength: PRESENTACION_MAXIMO, autocomplete: 'off', class: CLASE_CAMPO,
+		placeholder: 'Ej.: Galón, Caja de 12 u., Bolsa 1 kg',
+	});
+	const stockMinimo = el('input', {
+		id: 'prd-minimo', type: 'number', inputmode: 'numeric', min: 0, max: STOCK_MINIMO_MAXIMO, step: 1, required: true,
+		class: CLASE_CAMPO,
+	});
+	const activo = el('input', { id: 'prd-activo', type: 'checkbox', class: 'h-4 w-4 accent-marca-700' });
+
+	nombre.value = producto?.nombre ?? '';
+	presentacion.value = producto?.presentacion ?? '';
+	stockMinimo.value = producto?.stockMinimo ?? 0;
+	activo.checked = producto?.activo ?? true;
+
+	const error = el('p', { class: 'rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700', role: 'alert', hidden: true });
+	const guardar = el('button', {
+		type: 'submit',
+		class: 'rounded-lg bg-marca-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-800 disabled:opacity-50',
+	}, editando ? 'Guardar cambios' : 'Crear producto');
+	const cancelar = el('button', {
+		type: 'button', class: 'rounded-lg px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100',
+	}, 'Cancelar');
+
+	const formulario = el('form', { class: 'space-y-4 p-5', novalidate: true },
+		el('div', null,
+			el('h2', 'text-lg font-semibold text-slate-900', editando ? 'Editar producto' : 'Nuevo producto'),
+			el('p', 'text-sm text-slate-500', editando
+				? `${producto.codigoSku} · el código no cambia. Stock actual: ${producto.stockActual} (se cambia con + Entrada / − Salida).`
+				: 'El código PROD se asigna al guardar. Empieza con stock 0: después cargue las existencias con «+ Entrada».')),
+		campo('prd-nombre', ['Nombre'], nombre),
+		campo('prd-presentacion', ['Presentación', el('span', 'font-normal text-slate-400', ' (opcional)')], presentacion),
+		campo('prd-minimo', ['Stock mínimo'], stockMinimo,
+			'Cuando el stock llegue a este número o menos, el producto sale como «Stock bajo». 0 = sin aviso.'),
+		editando && el('label', 'flex items-start gap-2 text-sm text-slate-700', activo,
+			el('span', null, 'Producto activo',
+				el('span', 'block text-xs text-slate-500',
+					'Si lo desactiva, deja de salir en la lista y no se pueden registrar movimientos. Su kardex se conserva.'))),
+		error,
+		el('div', 'flex justify-end gap-2', cancelar, guardar));
+
+	const dialogo = el('dialog', {
+		class: 'm-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl bg-white p-0 shadow-xl backdrop:bg-slate-900/50',
+		'aria-label': editando ? `Editar ${producto.nombre}` : 'Nuevo producto',
+	}, formulario);
+
+	cancelar.addEventListener('click', () => dialogo.close());
+	dialogo.addEventListener('close', () => dialogo.remove());
+
+	formulario.addEventListener('submit', async (evento) => {
+		evento.preventDefault();
+		const datos = {
+			nombre: nombre.value.trim(),
+			presentacion: presentacion.value.trim() || null,
+			stockMinimo: stockMinimo.value.trim() === '' ? Number.NaN : Number(stockMinimo.value),
+		};
+		if (editando) {
+			datos.activo = activo.checked;
+		}
+		const problema = validarProducto(datos);
+		if (problema) {
+			error.textContent = problema.mensaje;
+			error.hidden = false;
+			({ nombre, presentacion, stockMinimo })[problema.campo]?.focus();
+			return;
+		}
+
+		guardar.disabled = true;
+		error.hidden = true;
+		try {
+			const guardado = await api(editando ? `/api/productos/${encodeURIComponent(producto.id)}` : '/api/productos', {
+				method: editando ? 'PUT' : 'POST',
+				body: datos,
+			});
+			dialogo.close();
+			avisar(editando
+				? `Producto actualizado: ${guardado.nombre} (${guardado.codigoSku}).`
+				: `Producto creado: ${guardado.nombre} (${guardado.codigoSku}). Ahora cargue su stock con «+ Entrada».`);
+			alTerminar();
+		} catch (e) {
+			error.textContent = e.message;
+			error.hidden = false;
+			guardar.disabled = false;
+		}
+	});
+
+	document.body.append(dialogo);
+	dialogo.showModal();
+	nombre.focus();
 }
 
 // --- entry / exit window ------------------------------------------------------
