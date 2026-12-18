@@ -109,17 +109,20 @@ public class InventarioController {
 
 	/**
 	 * Kardex history, newest first: GET /api/inventario/movimientos?pagina=0&tamano=20&productoId=3
+	 * A customer's purchase history: GET /api/inventario/movimientos?clienteId=5
 	 *
 	 * @param productoId only this product's movements (optional)
+	 * @param clienteId  only this customer's movements (optional)
 	 * @param pagina     page number, from 0
 	 * @param tamano     rows per page, 1 to 100
 	 */
 	@GetMapping("/inventario/movimientos")
 	public PaginaResponse<KardexItemResponse> kardex(
 			@RequestParam(required = false) Long productoId,
+			@RequestParam(required = false) Long clienteId,
 			@RequestParam(defaultValue = "0") @Min(0) int pagina,
 			@RequestParam(defaultValue = "20") @Min(1) @Max(100) int tamano) {
-		return inventarioService.listarKardex(productoId, pagina, tamano);
+		return inventarioService.listarKardex(productoId, clienteId, pagina, tamano);
 	}
 
 	/** "Clientes por contactar": overdue repurchases and those due in the next days, most urgent first. */

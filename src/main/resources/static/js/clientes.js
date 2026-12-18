@@ -11,6 +11,7 @@
  */
 
 import { api } from './api.js';
+import { abrirHistorialCliente } from './historial-cliente.js';
 import { avisar, confirmar, el } from './dom.js';
 import { fechaCorta } from './honduras.js';
 import {
@@ -105,6 +106,11 @@ function tarjetaCliente(c, recargar, puedeBorrar) {
 		class: 'rounded-lg px-3 py-1.5 text-sm font-medium text-marca-700 ring-1 ring-marca-600 hover:bg-marca-50',
 	}, 'Editar');
 	editar.addEventListener('click', () => abrirFormulario(c, recargar, puedeBorrar));
+	const compras = el('button', {
+		type: 'button',
+		class: 'rounded-lg bg-marca-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-marca-800',
+	}, 'Compras');
+	compras.addEventListener('click', () => abrirHistorialCliente(c));
 
 	return el('li', `rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 ${c.activo ? '' : 'opacity-70'}`,
 		el('div', 'flex items-start justify-between gap-3',
@@ -114,7 +120,7 @@ function tarjetaCliente(c, recargar, puedeBorrar) {
 					el('span', 'font-medium text-slate-700', c.codigoCliente),
 					el('span', 'rounded-full bg-slate-100 px-2 py-0.5 text-slate-700', TIPOS[c.tipoCliente] ?? c.tipoCliente),
 					!c.activo && el('span', 'rounded-full bg-red-50 px-2 py-0.5 text-red-700 ring-1 ring-red-200', 'Inactivo'))),
-			editar),
+			el('div', 'flex shrink-0 gap-2', compras, editar)),
 		el('dl', 'mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm',
 			el('dt', 'text-slate-500', 'Recompra'),
 			el('dd', 'text-slate-900', `cada ${c.frecuenciaRecompraDias} ${c.frecuenciaRecompraDias === 1 ? 'día' : 'días'}`),

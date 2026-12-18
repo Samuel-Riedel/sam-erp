@@ -56,11 +56,14 @@ public class InventarioService {
 		this.diasAnticipacionRecompra = diasAnticipacionRecompra;
 	}
 
-	/** Kardex history, newest first. {@code productoId} null means every product. */
+	/**
+	 * Kardex history, newest first. {@code productoId} null means every product;
+	 * {@code clienteId} gives one customer's history (their purchases).
+	 */
 	@Transactional(readOnly = true)
-	public PaginaResponse<KardexItemResponse> listarKardex(Long productoId, int pagina, int tamano) {
-		return PaginaResponse.of(consultas.kardex(productoId, pagina, tamano), pagina, tamano,
-				consultas.contarKardex(productoId));
+	public PaginaResponse<KardexItemResponse> listarKardex(Long productoId, Long clienteId, int pagina, int tamano) {
+		return PaginaResponse.of(consultas.kardex(productoId, clienteId, pagina, tamano), pagina, tamano,
+				consultas.contarKardex(productoId, clienteId));
 	}
 
 	/**

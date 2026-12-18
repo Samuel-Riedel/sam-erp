@@ -175,6 +175,32 @@ class KardexYRecomprasTests {
 	}
 
 	@Test
+	void customerFilterGivesThatCustomersPurchaseHistoryNewestFirst() throws Exception {
+		// Juan (CLI-0001) bought twice: id 5 (21 Nov) and id 2 (10 Nov)
+		get("/api/inventario/movimientos?clienteId=1&tamano=100")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.totalElementos").value(2))
+				.andExpect(jsonPath("$.contenido[*].id", contains(5, 2)))
+				.andExpect(jsonPath("$.contenido[*].codigoCliente", contains("CLI-0001", "CLI-0001")))
+				.andExpect(jsonPath("$.contenido[0].producto").value("Cloro"));
+
+		// both filters together: Juan's purchases of the soap only
+		get("/api/inventario/movimientos?clienteId=1&productoId=1")
+				.andExpect(jsonPath("$.totalElementos").value(1))
+				.andExpect(jsonPath("$.contenido[*].id", contains(2)));
+
+		// an inactive customer's history is still there (the kardex is permanent)
+		get("/api/inventario/movimientos?clienteId=4")
+				.andExpect(jsonPath("$.contenido[*].id", contains(7)));
+
+		// a customer who never bought: empty page, not an error
+		get("/api/inventario/movimientos?clienteId=99")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.totalElementos").value(0))
+				.andExpect(jsonPath("$.contenido", hasSize(0)));
+	}
+
+	@Test
 	void badPagingGets400() throws Exception {
 		get("/api/inventario/movimientos?tamano=101").andExpect(status().isBadRequest());
 		get("/api/inventario/movimientos?tamano=0").andExpect(status().isBadRequest());

@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -30,12 +31,16 @@ public class InventarioConsultas {
 		this.jdbc = jdbc;
 	}
 
-	/** Kardex page, newest first. {@code productoId} null means every product. */
-	public List<KardexItemResponse> kardex(Long productoId, int pagina, int tamano) {
+	/**
+	 * Kardex page, newest first. A null filter means "all": {@code productoId}
+	 * null = every product, {@code clienteId} null = every customer (and also the
+	 * movements without one).
+	 */
+	public List<KardexItemResponse> kardex(Long productoId, Long clienteId, int pagina, int tamano) {
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("limite", tamano)
 				.addValue("desplazamiento", (long) pagina * tamano);
-		String filtro = filtroProducto(productoId, params);
+		String filtro = filtro(productoId, clienteId, params);
 		return jdbc.query("""
 				SELECT m.id, m.fecha_movimiento, m.tipo_movimiento, p.codigo_sku, p.nombre AS producto,
 				       m.cantidad, m.motivo, c.codigo_cliente, c.nombre AS cliente,
@@ -64,9 +69,9 @@ public class InventarioConsultas {
 				rs.getBoolean("alerta_recompra_atendida")));
 	}
 
-	public long contarKardex(Long productoId) {
+	public long contarKardex(Long productoId, Long clienteId) {
 		MapSqlParameterSource params = new MapSqlParameterSource();
-		String filtro = filtroProducto(productoId, params);
+		String filtro = filtro(productoId, clienteId, params);
 		Long total = jdbc.queryForObject("SELECT count(*) FROM movimientos_inventario m " + filtro, params, Long.class);
 		return total == null ? 0 : total;
 	}
@@ -114,12 +119,18 @@ public class InventarioConsultas {
 				rs.getObject("fecha_proxima_recompra", LocalDate.class));
 	}
 
-	private static String filtroProducto(Long productoId, MapSqlParameterSource params) {
-		if (productoId == null) {
-			return "";
+	/** WHERE clause for the optional product and customer filters ("" when there are none). */
+	private static String filtro(Long productoId, Long clienteId, MapSqlParameterSource params) {
+		List<String> condiciones = new ArrayList<>();
+		if (productoId != null) {
+			params.addValue("productoId", productoId);
+			condiciones.add("m.producto_id = :productoId");
 		}
-		params.addValue("productoId", productoId);
-		return "WHERE m.producto_id = :productoId\n";
+		if (clienteId != null) {
+			params.addValue("clienteId", clienteId);
+			condiciones.add("m.cliente_id = :clienteId");
+		}
+		return condiciones.isEmpty() ? "" : "WHERE " + String.join(" AND ", condiciones) + "\n";
 	}
 
 	/** The driver returns timestamps in UTC; the API always shows Honduras time. */
