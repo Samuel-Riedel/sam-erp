@@ -4,6 +4,7 @@
  * ADMIN and SUPER_USER also create products ("+ Nuevo producto") and edit them
  * (name, presentation, minimum stock, active). A new product starts with stock 0:
  * stock only changes through movements, so every unit is in the kardex (rule 3).
+ * «Vender varios» / «Entrada de varios» open the multi-product window (pedido.js).
  *
  * The preview is only a help: the server checks the stock again inside a
  * locked transaction (business rule 2), so two phones selling at once can
@@ -13,6 +14,7 @@
 import { api } from './api.js';
 import { avisar, el } from './dom.js';
 import { fechaCorta, hoyHonduras, sumarDias } from './honduras.js';
+import { abrirPedido } from './pedido.js';
 
 const ESPERA_BUSQUEDA_MS = 250;
 
@@ -39,9 +41,18 @@ export function pintarInventario(contenedor, actual) {
 		type: 'button',
 		class: 'rounded-lg bg-marca-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-800',
 	}, '+ Nuevo producto');
+	const venderVarios = el('button', {
+		type: 'button',
+		class: 'flex-1 rounded-lg bg-slate-800 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-900 sm:flex-none',
+	}, '− Vender varios');
+	const entradaVarios = el('button', {
+		type: 'button',
+		class: 'flex-1 rounded-lg bg-marca-700 px-4 py-3 text-sm font-semibold text-white hover:bg-marca-800 sm:flex-none',
+	}, '+ Entrada de varios');
 	const lista = el('div', 'mt-4');
 
 	contenedor.append(
+		el('div', 'mb-4 flex gap-2', venderVarios, entradaVarios),
 		el('div', 'flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center',
 			buscador,
 			el('label', 'inline-flex items-center gap-2 text-sm text-slate-700', soloBajo, 'Solo stock bajo'),
@@ -84,6 +95,8 @@ export function pintarInventario(contenedor, actual) {
 	soloBajo.addEventListener('change', cargar);
 	inactivos.addEventListener('change', cargar);
 	nuevo.addEventListener('click', () => abrirFormularioProducto(null, cargar));
+	venderVarios.addEventListener('click', () => abrirPedido('SALIDA', cargar));
+	entradaVarios.addEventListener('click', () => abrirPedido('ENTRADA', cargar));
 
 	lista.append(el('p', 'text-sm text-slate-500', 'Cargando…'));
 	cargar();
@@ -393,10 +406,11 @@ function abrirMovimiento(producto, tipo, alTerminar) {
 /**
  * Optional customer for a SALIDA: type part of the name, phone or CLI code
  * and pick from the list. With a customer the sale starts their repurchase cycle.
+ * Also used by the multi-product window (pedido.js).
  *
  * @param {(cliente: object|null) => void} alCambiar
  */
-function crearSelectorCliente(alCambiar) {
+export function crearSelectorCliente(alCambiar) {
 	const buscador = el('input', {
 		type: 'search', id: 'mov-cliente', autocomplete: 'off', class: CLASE_CAMPO,
 		placeholder: 'Nombre, teléfono o CLI-0001',

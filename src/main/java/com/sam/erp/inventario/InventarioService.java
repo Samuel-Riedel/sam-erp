@@ -3,8 +3,11 @@ package com.sam.erp.inventario;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -22,6 +25,7 @@ import com.sam.erp.inventario.dto.PaginaResponse;
 import com.sam.erp.inventario.dto.ProductoResponse;
 import com.sam.erp.inventario.dto.RecompraPendienteResponse;
 import com.sam.erp.inventario.dto.RegistrarMovimientoRequest;
+import com.sam.erp.inventario.dto.RegistrarPedidoRequest;
 import com.sam.erp.usuarios.Usuario;
 import com.sam.erp.usuarios.UsuarioRepository;
 
@@ -116,33 +120,59 @@ public class InventarioService {
 	 */
 	@Transactional
 	public MovimientoResponse registrarMovimiento(RegistrarMovimientoRequest request, String username) {
-		Usuario usuario = usuarioRepository.findByUsername(username)
-				.orElseThrow(() -> new RecursoNoEncontradoException("No existe el usuario " + username + "."));
+		Usuario usuario = cargarUsuario(username);
+		Producto producto = bloquearProducto(request.productoId());
+		Cliente cliente = cargarCliente(request.clienteId());
+		return aplicar(producto, cliente, usuario, request.tipoMovimiento(), request.cantidad(),
+				limpiar(request.motivo()));
+	}
 
-		Producto producto = productoRepository.findByIdForUpdate(request.productoId())
-				.orElseThrow(() -> new RecursoNoEncontradoException(
-						"No existe el producto con id " + request.productoId() + "."));
-		if (!producto.isActivo()) {
+	/**
+	 * Records several products at once (a sale of many products to one customer,
+	 * or a whole delivery) in ONE all-or-nothing transaction. Every line goes
+	 * through exactly the same steps as {@link #registrarMovimiento}: its own
+	 * kardex movement, its own stock check and, on a sale to a customer, its own
+	 * repurchase reminder. If one line fails (e.g. not enough stock of one
+	 * product), nothing at all is saved and the error names that product.
+	 * <p>
+	 * The product rows are locked in id order, whatever order the lines come in:
+	 * if two phones send orders with the same products at the same moment, both
+	 * ask for the locks in the same order, so one simply waits for the other and
+	 * they can never block each other forever (a deadlock).
+	 *
+	 * @return one movement per line, in the order the lines were sent
+	 */
+	@Transactional
+	public List<MovimientoResponse> registrarPedido(RegistrarPedidoRequest request, String username) {
+		List<Long> ids = request.lineas().stream().map(RegistrarPedidoRequest.Linea::productoId).toList();
+		if (new HashSet<>(ids).size() != ids.size()) {
 			throw new SolicitudInvalidaException(
-					"El producto " + producto.getCodigoSku() + " está desactivado: no admite movimientos.");
+					"Un producto aparece dos veces en el pedido: ponga toda su cantidad en una sola línea.");
 		}
 
-		Cliente cliente = null;
-		if (request.clienteId() != null) {
-			cliente = clienteRepository.findById(request.clienteId())
-					.orElseThrow(() -> new RecursoNoEncontradoException(
-							"No existe el cliente con id " + request.clienteId() + "."));
-			if (!cliente.isActivo()) {
-				throw new SolicitudInvalidaException(
-						"El cliente " + cliente.getCodigoCliente() + " está desactivado.");
-			}
-		}
+		Usuario usuario = cargarUsuario(username);
+		Map<Long, Producto> productos = new HashMap<>();
+		ids.stream().sorted().forEach(id -> productos.put(id, bloquearProducto(id)));
+		Cliente cliente = cargarCliente(request.clienteId());
+		String motivo = limpiar(request.motivo());
 
+		return request.lineas().stream()
+				.map(linea -> aplicar(productos.get(linea.productoId()), cliente, usuario,
+						request.tipoMovimiento(), linea.cantidad(), motivo))
+				.toList();
+	}
+
+	/**
+	 * Changes the stock of an already locked product and writes the kardex line
+	 * (steps 2 to 4 of {@link #registrarMovimiento}).
+	 */
+	private MovimientoResponse aplicar(Producto producto, Cliente cliente, Usuario usuario, TipoMovimiento tipo,
+			int cantidad, String motivo) {
 		LocalDate fechaProximaRecompra = null;
-		switch (request.tipoMovimiento()) {
-			case ENTRADA -> producto.sumarStock(request.cantidad());
+		switch (tipo) {
+			case ENTRADA -> producto.sumarStock(cantidad);
 			case SALIDA -> {
-				producto.restarStock(request.cantidad()); // throws InsufficientStockException -> 400
+				producto.restarStock(cantidad); // throws InsufficientStockException -> 400
 				if (cliente != null) {
 					movimientoRepository.cerrarAlertasPendientes(cliente.getId(), producto.getId());
 					fechaProximaRecompra = LocalDate.now(clock).plusDays(cliente.getFrecuenciaRecompraDias());
@@ -151,9 +181,40 @@ public class InventarioService {
 		}
 
 		MovimientoInventario movimiento = movimientoRepository.saveAndFlush(new MovimientoInventario(
-				producto, cliente, usuario, request.tipoMovimiento(), request.cantidad(),
-				limpiar(request.motivo()), fechaProximaRecompra));
+				producto, cliente, usuario, tipo, cantidad, motivo, fechaProximaRecompra));
 		return MovimientoResponse.from(movimiento);
+	}
+
+	private Usuario cargarUsuario(String username) {
+		return usuarioRepository.findByUsername(username)
+				.orElseThrow(() -> new RecursoNoEncontradoException("No existe el usuario " + username + "."));
+	}
+
+	/** Reads and locks (FOR UPDATE) an active product. */
+	private Producto bloquearProducto(Long productoId) {
+		Producto producto = productoRepository.findByIdForUpdate(productoId)
+				.orElseThrow(() -> new RecursoNoEncontradoException(
+						"No existe el producto con id " + productoId + "."));
+		if (!producto.isActivo()) {
+			throw new SolicitudInvalidaException(
+					"El producto " + producto.getCodigoSku() + " está desactivado: no admite movimientos.");
+		}
+		return producto;
+	}
+
+	/** The active customer with this id, or null when no customer was given. */
+	private Cliente cargarCliente(Long clienteId) {
+		if (clienteId == null) {
+			return null;
+		}
+		Cliente cliente = clienteRepository.findById(clienteId)
+				.orElseThrow(() -> new RecursoNoEncontradoException(
+						"No existe el cliente con id " + clienteId + "."));
+		if (!cliente.isActivo()) {
+			throw new SolicitudInvalidaException(
+					"El cliente " + cliente.getCodigoCliente() + " está desactivado.");
+		}
+		return cliente;
 	}
 
 	/**

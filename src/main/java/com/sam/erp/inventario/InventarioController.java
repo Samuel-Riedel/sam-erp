@@ -30,6 +30,7 @@ import com.sam.erp.inventario.dto.PaginaResponse;
 import com.sam.erp.inventario.dto.ProductoResponse;
 import com.sam.erp.inventario.dto.RecompraPendienteResponse;
 import com.sam.erp.inventario.dto.RegistrarMovimientoRequest;
+import com.sam.erp.inventario.dto.RegistrarPedidoRequest;
 
 /**
  * Product catalogue and stock movements. Every logged-in role can look at
@@ -91,6 +92,19 @@ public class InventarioController {
 			@Valid @RequestBody RegistrarMovimientoRequest request, @AuthenticationPrincipal Jwt jwt) {
 		MovimientoResponse movimiento = inventarioService.registrarMovimiento(request, jwt.getSubject());
 		return ResponseEntity.status(HttpStatus.CREATED).body(movimiento);
+	}
+
+	/**
+	 * Several products at once (every logged-in role): a sale of many products
+	 * to one customer, or a whole delivery. All lines are saved together or none
+	 * is (e.g. 400 if one product has not enough stock). Returns 201 with one
+	 * movement per line.
+	 */
+	@PostMapping("/inventario/pedidos")
+	public ResponseEntity<List<MovimientoResponse>> registrarPedido(
+			@Valid @RequestBody RegistrarPedidoRequest request, @AuthenticationPrincipal Jwt jwt) {
+		List<MovimientoResponse> movimientos = inventarioService.registrarPedido(request, jwt.getSubject());
+		return ResponseEntity.status(HttpStatus.CREATED).body(movimientos);
 	}
 
 	/**
