@@ -5,6 +5,8 @@
 # is missing). Then:
 #  - diarias/   : the newest 30 daily copies.
 #  - mensuales/ : the first copy of each month, for the last 12 months (a hard link, no extra space).
+#  - reemplazadas/<date-time>/ : the older version of a daily copy that the VM made again the same day
+#    (e.g. a manual copy before a deploy, then the 11 p.m. one). Kept 30 days.
 #  - tells the VM the download worked ("recibido"), so the VM can warn if the homelab stops fetching.
 set -euo pipefail
 
@@ -15,14 +17,19 @@ DESTINO="${SAM_COPIAS_DESTINO:-/mnt/hdd2/sam-backups}"
 SSH="${SAM_COPIAS_SSH:-ssh -i $LLAVE -o BatchMode=yes -o ConnectTimeout=20 -o StrictHostKeyChecking=accept-new}"
 DIARIAS=30
 MESES=12
+DIAS_REEMPLAZADAS=30
 
-mkdir -p "$DESTINO/diarias" "$DESTINO/mensuales"
+mkdir -p "$DESTINO/diarias" "$DESTINO/mensuales" "$DESTINO/reemplazadas"
 # Only one run at a time (a slow download must not overlap the next hour's run).
 exec 9> "$DESTINO/.descargando.lock"
 flock -n 9 || { echo "$(date '+%F %T') Ya hay una descarga en marcha"; exit 0; }
 
-# --ignore-existing: a copy already here is never downloaded again; nothing is ever deleted by rsync.
-salida=$(rsync -rt --ignore-existing --include='sam-*.dump' --exclude='*' --out-format='%n' \
+# The VM names copies by day and replaces the file if it makes a second copy that day (the 11 p.m.
+# copy after a manual one). rsync's normal check (size + modification time, kept by -t) downloads a
+# copy again when it changed on the VM; --backup moves the old local version to reemplazadas/ instead
+# of losing it. rsync never deletes anything here.
+reemplazadas="$DESTINO/reemplazadas/$(date '+%F_%H%M%S')"
+salida=$(rsync -rt --backup --backup-dir="$reemplazadas" --include='sam-*.dump' --exclude='*' --out-format='%n' \
                -e "$SSH" "$VM:" "$DESTINO/diarias/")   # if rsync fails, set -e stops here: no "recibido"
 nuevas=$(echo "$salida" | grep '\.dump$' || true)
 $SSH "$VM" recibido
@@ -36,6 +43,8 @@ done
 # Delete what is past its keep time (names sort by date).
 ls -1 "$DESTINO/diarias"/sam-*.dump 2>/dev/null | sort -r | tail -n +$((DIARIAS + 1)) | xargs -r rm -f --
 ls -1 "$DESTINO/mensuales"/sam-*.dump 2>/dev/null | sort -r | tail -n +$((MESES + 1)) | xargs -r rm -f --
+rmdir "$reemplazadas" 2>/dev/null || true   # nothing was replaced this time
+find "$DESTINO/reemplazadas" -mindepth 1 -maxdepth 1 -type d -mtime +$DIAS_REEMPLAZADAS -exec rm -rf -- {} +
 
 if [ -n "$nuevas" ]; then
     echo "$(date '+%F %T') Descargadas: $(echo $nuevas)"
