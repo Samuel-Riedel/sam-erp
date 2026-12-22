@@ -14,6 +14,7 @@ import org.springframework.stereotype.Repository;
 
 import com.sam.erp.SamErpApplication;
 import com.sam.erp.inventario.dto.KardexItemResponse;
+import com.sam.erp.inventario.dto.ResumenVentasResponse.ClienteVentas;
 
 /**
  * Read-only SQL for the kardex history and the repurchase dashboard. Plain SQL
@@ -94,6 +95,33 @@ public class InventarioConsultas {
 				  AND c.activo = TRUE
 				ORDER BY m.fecha_proxima_recompra, c.nombre, m.id
 				""", new MapSqlParameterSource("hasta", hasta), InventarioConsultas::recompraFila);
+	}
+
+	/**
+	 * Sales per customer between two Honduras dates, both included; the row with
+	 * a null customer counts the sales without one. A sale of several products
+	 * is saved in one transaction, so its lines share the same moment and user
+	 * and count once.
+	 */
+	public List<ClienteVentas> ventasPorCliente(LocalDate desde, LocalDate hasta) {
+		MapSqlParameterSource params = new MapSqlParameterSource()
+				.addValue("inicio", desde.atStartOfDay(HONDURAS).toOffsetDateTime())
+				.addValue("fin", hasta.plusDays(1).atStartOfDay(HONDURAS).toOffsetDateTime());
+		return jdbc.query("""
+				SELECT c.id, c.codigo_cliente, c.nombre,
+				       count(DISTINCT (m.fecha_movimiento, m.usuario_id)) AS ventas
+				FROM movimientos_inventario m
+				LEFT JOIN clientes c ON c.id = m.cliente_id
+				WHERE m.tipo_movimiento = 'SALIDA'
+				  AND m.fecha_movimiento >= :inicio
+				  AND m.fecha_movimiento < :fin
+				GROUP BY c.id, c.codigo_cliente, c.nombre
+				ORDER BY ventas DESC, c.nombre, c.id
+				""", params, (rs, n) -> new ClienteVentas(
+				rs.getObject("id", Long.class),
+				rs.getString("codigo_cliente"),
+				rs.getString("nombre"),
+				rs.getLong("ventas")));
 	}
 
 	/** Raw reminder row; the service adds the day counts and status. */

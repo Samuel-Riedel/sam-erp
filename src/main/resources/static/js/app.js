@@ -17,6 +17,7 @@ import { pintarPanelRecompras } from './inicio.js';
 import { pintarInventario } from './inventario.js';
 import { pintarKardex } from './kardex.js';
 import { pintarClientes } from './clientes.js';
+import { pintarResumen } from './resumen.js';
 import { abrirCambioPassword } from './cuenta.js';
 import { pintarUsuarios } from './usuarios.js';
 
@@ -31,6 +32,7 @@ const SECCIONES = [
 	{ id: 'inicio', titulo: 'Inicio', corto: 'Inicio', rolMinimo: 'USER' },
 	{ id: 'inventario', titulo: 'Inventario', corto: 'Inventario', rolMinimo: 'USER' },
 	{ id: 'clientes', titulo: 'Clientes', corto: 'Clientes', rolMinimo: 'USER' },
+	{ id: 'resumen', titulo: 'Resumen de ventas', corto: 'Ventas', rolMinimo: 'USER' },
 	{ id: 'kardex', titulo: 'Kardex', corto: 'Kardex', rolMinimo: 'USER' },
 	{ id: 'usuarios', titulo: 'Usuarios', corto: 'Usuarios', rolMinimo: 'ADMIN' },
 ];
@@ -225,6 +227,10 @@ function pintarSeccion(seccion, parametros) {
 	}
 	if (seccion.id === 'kardex') {
 		pintarKardex(contenido, parametros);
+		return;
+	}
+	if (seccion.id === 'resumen') {
+		pintarResumen(contenido);
 		return;
 	}
 	if (seccion.id === 'clientes') {

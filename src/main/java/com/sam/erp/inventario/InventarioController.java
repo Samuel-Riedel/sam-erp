@@ -1,12 +1,14 @@
 package com.sam.erp.inventario;
 
 import java.net.URI;
+import java.time.LocalDate;
 import java.util.List;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -31,6 +33,7 @@ import com.sam.erp.inventario.dto.ProductoResponse;
 import com.sam.erp.inventario.dto.RecompraPendienteResponse;
 import com.sam.erp.inventario.dto.RegistrarMovimientoRequest;
 import com.sam.erp.inventario.dto.RegistrarPedidoRequest;
+import com.sam.erp.inventario.dto.ResumenVentasResponse;
 
 /**
  * Product catalogue and stock movements. Every logged-in role can look at
@@ -123,6 +126,17 @@ public class InventarioController {
 			@RequestParam(defaultValue = "0") @Min(0) int pagina,
 			@RequestParam(defaultValue = "20") @Min(1) @Max(100) int tamano) {
 		return inventarioService.listarKardex(productoId, clienteId, pagina, tamano);
+	}
+
+	/**
+	 * Sales of a period: GET /api/inventario/ventas/resumen?desde=2026-12-01&hasta=2026-12-30
+	 * Both days included; without dates, the current month up to today.
+	 */
+	@GetMapping("/inventario/ventas/resumen")
+	public ResumenVentasResponse resumenVentas(
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+		return inventarioService.resumenVentas(desde, hasta);
 	}
 
 	/** "Clientes por contactar": overdue repurchases and those due in the next days, most urgent first. */

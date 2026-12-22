@@ -26,6 +26,8 @@ import com.sam.erp.inventario.dto.ProductoResponse;
 import com.sam.erp.inventario.dto.RecompraPendienteResponse;
 import com.sam.erp.inventario.dto.RegistrarMovimientoRequest;
 import com.sam.erp.inventario.dto.RegistrarPedidoRequest;
+import com.sam.erp.inventario.dto.ResumenVentasResponse;
+import com.sam.erp.inventario.dto.ResumenVentasResponse.ClienteVentas;
 import com.sam.erp.usuarios.Usuario;
 import com.sam.erp.usuarios.UsuarioRepository;
 
@@ -64,6 +66,21 @@ public class InventarioService {
 	public PaginaResponse<KardexItemResponse> listarKardex(Long productoId, Long clienteId, int pagina, int tamano) {
 		return PaginaResponse.of(consultas.kardex(productoId, clienteId, pagina, tamano), pagina, tamano,
 				consultas.contarKardex(productoId, clienteId));
+	}
+
+	/** Sales of a period; without dates, the current Honduras month up to today. */
+	@Transactional(readOnly = true)
+	public ResumenVentasResponse resumenVentas(LocalDate desde, LocalDate hasta) {
+		LocalDate fin = hasta != null ? hasta : LocalDate.now(clock);
+		LocalDate inicio = desde != null ? desde : fin.withDayOfMonth(1);
+		if (inicio.isAfter(fin)) {
+			throw new SolicitudInvalidaException("La fecha inicial no puede ser posterior a la final.");
+		}
+		List<ClienteVentas> filas = consultas.ventasPorCliente(inicio, fin);
+		long total = filas.stream().mapToLong(ClienteVentas::ventas).sum();
+		long sinCliente = filas.stream().filter(f -> f.clienteId() == null).mapToLong(ClienteVentas::ventas).sum();
+		return new ResumenVentasResponse(inicio, fin, total, sinCliente,
+				filas.stream().filter(f -> f.clienteId() != null).toList());
 	}
 
 	/**
