@@ -1,0 +1,43 @@
+# Changelog de SAM
+
+Qué se ha agregado, cambiado o arreglado. Lo más nuevo va arriba.
+Fechas y horas de **Honduras**: es cuando quedó hecho el cambio, no cuando se publicó.
+
+- **Nuevo**: algo que antes no se podía hacer.
+- **Cambio**: algo que ahora funciona distinto.
+- **Arreglo**: un error corregido.
+
+## 22/12/2026
+- 16:05 · **Arreglo** · La búsqueda de clientes ya ignora las tildes ("sofia" encuentra a "Sofía"). *(Pendiente de publicar.)*
+- 15:55 · **Nuevo** · Al vender se puede crear un cliente nuevo ahí mismo: se guarda junto con la venta, y avisa si hay uno parecido. *(Pendiente de publicar.)*
+- 15:44 · **Nuevo** · Pantalla "Ventas": cuántas ventas hubo entre dos fechas y quién compró. Varios productos vendidos juntos cuentan como una venta.
+
+## 18/12/2026
+- 17:59 · **Arreglo** · Si se hacían dos copias de seguridad el mismo día, ahora se guarda también la última.
+- 17:23 · **Nuevo** · Botón "Compras" en cada cliente, con todo lo que ha comprado.
+- 16:58 · **Nuevo** · "Vender varios" y "Entrada de varios": varios productos de una sola vez.
+
+## 17/12/2026
+- 05:12 · **Arreglo** · Las copias de seguridad del servidor no se podían leer para descargarlas.
+- 04:37 · **Nuevo** · Copia diaria de la base de datos.
+
+## 16/12/2026
+- 19:42 · **Nuevo** · El superusuario puede borrar un cliente que no tenga movimientos.
+- 18:25 · **Nuevo** · Crear y editar productos desde Inventario.
+- 16:22 · **Cambio** · SAM se prepara para funcionar en internet en un servidor de Google.
+
+## 14/12/2026
+- 01:25 · **Nuevo** · Se puede entrar con el usuario o con el correo.
+
+## 13/12/2026
+- 19:54 · **Cambio** · Al entrar ya no importan las mayúsculas ni los espacios en el usuario.
+- 19:27 · **Cambio** · "Marcar contactado" pide confirmación.
+- 19:19 · **Cambio** · El teléfono de un cliente se encuentra aunque se escriba de otra forma.
+- 19:13 · **Cambio** · En la computadora, el botón de WhatsApp abre WhatsApp Web.
+- 19:06 · **Nuevo** · Teléfono del cliente con código de país (Honduras por defecto).
+- 18:52 · **Nuevo** · Pantalla "Usuarios" para manejar las cuentas.
+- 18:45 · **Nuevo** · Cambiar la contraseña propia y restablecer la de otros.
+- 14:35 · **Nuevo** · Pantalla de clientes.
+- 13:26 · **Nuevo** · Inventario, entradas y salidas rápidas e historial de movimientos (Kardex).
+- 13:19 · **Nuevo** · Panel "Clientes por contactar" para las recompras.
+- 13:09 · **Nuevo** · Primera versión de la app: entrada con usuario y reloj de Honduras.

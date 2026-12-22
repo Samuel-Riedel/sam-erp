@@ -1,5 +1,6 @@
 package com.sam.erp.clientes;
 
+import java.text.Normalizer;
 import java.util.List;
 import java.util.Locale;
 
@@ -39,7 +40,7 @@ public class ClienteService {
 	 */
 	@Transactional(readOnly = true)
 	public List<ClienteResponse> buscar(String texto, boolean incluirInactivos) {
-		return clienteRepository.buscar(patronLike(texto), patronDigitos(texto), incluirInactivos).stream()
+		return clienteRepository.buscar(patronLike(texto), sinTildes(patronLike(texto)), patronDigitos(texto), incluirInactivos).stream()
 				.map(ClienteResponse::from)
 				.toList();
 	}
@@ -124,6 +125,10 @@ public class ClienteService {
 
 	private static String limpiar(String texto) {
 		return texto == null || texto.isBlank() ? null : texto.strip();
+	}
+
+	private static String sinTildes(String patron) {
+		return patron == null ? null : Normalizer.normalize(patron, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
 	}
 
 }

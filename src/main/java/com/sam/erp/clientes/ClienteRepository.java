@@ -20,19 +20,22 @@ public interface ClienteRepository extends JpaRepository<Cliente, Long> {
 	boolean tieneMovimientos(@Param("clienteId") Long clienteId);
 
 	/**
-	 * Search by part of the name, phone or code (CLI-0001), any case. When the
+	 * Search by part of the name, phone or code (CLI-0001), any case; in names
+	 * accents and the ñ are ignored too ("sofia" finds "Sofía"). When the
 	 * text looks like a phone number, the phone is also compared by its digits
 	 * only, so "98765432", "9876 5432" and "+504 98765432" all find
 	 * "+504 9876-5432".
 	 *
 	 * @param patron           an already-escaped LIKE pattern in lower case, e.g. "%juan%"; null for all
+	 * @param patronNombre     the same pattern without accents, for the name; null for all
 	 * @param patronDigitos    "%98765432%" (digits only), or null when the text is not a phone number
 	 * @param incluirInactivos also return deactivated customers
 	 */
 	@Query("""
 			select c from Cliente c
 			where (:patron is null
-			       or lower(c.nombre) like :patron escape '\\'
+			       or cast(function('translate', lower(c.nombre), 'áéíóúüñ', 'aeiouun') as String)
+			           like :patronNombre escape '\\'
 			       or lower(c.codigoCliente) like :patron escape '\\'
 			       or lower(coalesce(c.telefono, '')) like :patron escape '\\'
 			       or (:patronDigitos is not null
@@ -41,7 +44,8 @@ public interface ClienteRepository extends JpaRepository<Cliente, Long> {
 			  and (:incluirInactivos = true or c.activo = true)
 			order by c.nombre, c.id
 			""")
-	List<Cliente> buscar(@Param("patron") String patron, @Param("patronDigitos") String patronDigitos,
+	List<Cliente> buscar(@Param("patron") String patron, @Param("patronNombre") String patronNombre,
+			@Param("patronDigitos") String patronDigitos,
 			@Param("incluirInactivos") boolean incluirInactivos);
 
 }

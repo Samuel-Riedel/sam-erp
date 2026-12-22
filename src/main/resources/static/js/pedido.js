@@ -308,12 +308,18 @@ export function abrirPedido(tipo, alTerminar) {
 		const lineas = lineasDelPedido(cantidades);
 		guardar.disabled = true;
 		error.hidden = true;
+		const venta = selectorCliente ? await selectorCliente.prepararVenta() : { clienteNuevo: null };
+		if (!venta) {
+			guardar.disabled = false;
+			return;
+		}
 		try {
 			await api('/api/inventario/pedidos', {
 				method: 'POST',
 				body: {
 					tipoMovimiento: tipo,
 					clienteId: cliente?.id ?? null,
+					clienteNuevo: venta.clienteNuevo,
 					motivo: motivo.value.trim() || null,
 					lineas,
 				},

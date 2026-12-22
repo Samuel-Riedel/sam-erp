@@ -89,6 +89,14 @@ class ClienteControllerTests {
 	}
 
 	@Test
+	void searchByNameIgnoresAccentsBothWays() throws Exception {
+		for (String escrito : new String[] { "pulperia", "PULPERÍA", "juan perez", "Juán Pérez" }) {
+			mvc.perform(get("/api/clientes").param("q", escrito).header(HttpHeaders.AUTHORIZATION, tokenUser))
+					.andExpect(jsonPath("$", hasSize(1)));
+		}
+	}
+
+	@Test
 	void findsAPhoneHoweverItIsTyped() throws Exception {
 		// Stored as "+504 9876-5432" (CLI-0001).
 		for (String escrito : new String[] { "98765432", "9876 5432", "9876-5432", "+504 98765432",

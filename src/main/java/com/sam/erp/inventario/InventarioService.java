@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.sam.erp.clientes.Cliente;
 import com.sam.erp.clientes.ClienteRepository;
+import com.sam.erp.clientes.dto.CrearClienteRequest;
 import com.sam.erp.config.RecursoNoEncontradoException;
 import com.sam.erp.config.SolicitudInvalidaException;
 import com.sam.erp.inventario.dto.ActualizarProductoRequest;
@@ -142,7 +143,7 @@ public class InventarioService {
 	public MovimientoResponse registrarMovimiento(RegistrarMovimientoRequest request, String username) {
 		Usuario usuario = cargarUsuario(username);
 		Producto producto = bloquearProducto(request.productoId());
-		Cliente cliente = cargarCliente(request.clienteId());
+		Cliente cliente = clienteDeLaVenta(request.tipoMovimiento(), request.clienteId(), request.clienteNuevo());
 		return aplicar(producto, cliente, usuario, request.tipoMovimiento(), request.cantidad(),
 				limpiar(request.motivo()));
 	}
@@ -173,7 +174,7 @@ public class InventarioService {
 		Usuario usuario = cargarUsuario(username);
 		Map<Long, Producto> productos = new HashMap<>();
 		ids.stream().sorted().forEach(id -> productos.put(id, bloquearProducto(id)));
-		Cliente cliente = cargarCliente(request.clienteId());
+		Cliente cliente = clienteDeLaVenta(request.tipoMovimiento(), request.clienteId(), request.clienteNuevo());
 		String motivo = limpiar(request.motivo());
 
 		return request.lineas().stream()
@@ -220,6 +221,22 @@ public class InventarioService {
 					"El producto " + producto.getCodigoSku() + " está desactivado: no admite movimientos.");
 		}
 		return producto;
+	}
+
+	/**
+	 * The customer of a movement. A new one is saved inside the caller's
+	 * transaction: if the sale fails, the customer is not created either.
+	 */
+	private Cliente clienteDeLaVenta(TipoMovimiento tipo, Long clienteId, CrearClienteRequest nuevo) {
+		if (nuevo == null) {
+			return cargarCliente(clienteId);
+		}
+		if (tipo != TipoMovimiento.SALIDA || clienteId != null) {
+			throw new SolicitudInvalidaException(
+					"Un cliente nuevo solo se puede crear en una venta sin otro cliente elegido.");
+		}
+		return clienteRepository.saveAndFlush(new Cliente(nuevo.nombre().strip(), limpiar(nuevo.telefono()),
+				nuevo.tipoCliente(), nuevo.frecuenciaRecompraDias(), limpiar(nuevo.direccion()), limpiar(nuevo.notas())));
 	}
 
 	/** The active customer with this id, or null when no customer was given. */

@@ -15,6 +15,7 @@ import { api } from './api.js';
 import { avisar, el } from './dom.js';
 import { fechaCorta, hoyHonduras, sumarDias } from './honduras.js';
 import { abrirPedido } from './pedido.js';
+import { fichaClienteNuevo } from './cliente-nuevo.js';
 
 const ESPERA_BUSQUEDA_MS = 250;
 
@@ -376,12 +377,18 @@ function abrirMovimiento(producto, tipo, alTerminar) {
 		}
 		guardar.disabled = true;
 		error.hidden = true;
+		const venta = selectorCliente ? await selectorCliente.prepararVenta() : { clienteNuevo: null };
+		if (!venta) {
+			guardar.disabled = false;
+			return;
+		}
 		try {
 			const movimiento = await api('/api/inventario/movimientos', {
 				method: 'POST',
 				body: {
 					productoId: producto.id,
 					clienteId: cliente?.id ?? null,
+					clienteNuevo: venta.clienteNuevo,
 					tipoMovimiento: tipo,
 					cantidad: Number.parseInt(cantidad.value, 10),
 					motivo: motivo.value.trim() || null,
@@ -432,11 +439,37 @@ export function crearSelectorCliente(alCambiar) {
 		elegido.hidden = !cliente;
 		buscador.hidden = Boolean(cliente);
 		buscador.value = '';
+		nuevo.hidden = Boolean(cliente);
 		alCambiar(cliente);
 		if (!cliente) {
 			buscador.focus();
 		}
 	};
+
+	// "+ Cliente nuevo" swaps the search for a short card; the customer is saved with the sale.
+	const nuevo = el('button', { type: 'button', class: 'mt-1 rounded-lg px-3 py-2 text-sm font-medium text-marca-700 hover:bg-marca-50' }, '+ Cliente nuevo');
+	const hueco = el('div', null);
+	let ficha = null;
+	const cerrarFicha = (cliente) => {
+		ficha = null;
+		hueco.replaceChildren();
+		buscador.hidden = false;
+		elegir(cliente);
+	};
+	// What the sale window needs to announce the next repurchase of a customer not saved yet.
+	const provisional = (nombre) => alCambiar(nombre ? { nombre, frecuenciaRecompraDias: 30 } : null);
+	nuevo.addEventListener('click', () => {
+		clearTimeout(espera);
+		peticion += 1;
+		const texto = buscador.value.trim();
+		buscador.hidden = true;
+		resultados.hidden = true;
+		nuevo.hidden = true;
+		ficha = fichaClienteNuevo(texto, cerrarFicha, provisional, () => cerrarFicha(null));
+		hueco.replaceChildren(ficha.nodo);
+		ficha.nodo.querySelector('input').focus();
+		provisional(ficha.nodo.querySelector('input').value);
+	});
 
 	// Enter in the customer search must not submit the whole movement by mistake.
 	buscador.addEventListener('keydown', (evento) => {
@@ -467,7 +500,7 @@ export function crearSelectorCliente(alCambiar) {
 				return;
 			}
 			if (clientes) {
-				resultados.replaceChildren(...(clientes.length === 0
+				const opciones = clientes.length === 0
 					? [el('li', 'px-3 py-2 text-sm text-slate-500', 'Ningún cliente coincide.')]
 					: clientes.slice(0, 8).map((c) => {
 						const opcion = el('button', { type: 'button', class: 'block w-full px-3 py-2 text-left text-sm hover:bg-slate-50' },
@@ -475,7 +508,8 @@ export function crearSelectorCliente(alCambiar) {
 							el('span', 'text-xs text-slate-500', `${c.codigoCliente}${c.telefono ? ` · ${c.telefono}` : ''}`));
 						opcion.addEventListener('click', () => elegir(c));
 						return el('li', null, opcion);
-					})));
+					});
+				resultados.replaceChildren(...opciones);
 			}
 			resultados.hidden = false;
 		}, ESPERA_BUSQUEDA_MS);
@@ -484,6 +518,14 @@ export function crearSelectorCliente(alCambiar) {
 	const nodo = el('div', null,
 		el('label', { for: 'mov-cliente', class: 'block text-sm font-medium text-slate-700' },
 			'Cliente ', el('span', 'font-normal text-slate-400', '(opcional: activa su recordatorio de recompra)')),
-		buscador, elegido, resultados);
-	return { nodo };
+		buscador, elegido, resultados, nuevo, hueco);
+	/** Before saving a sale: {clienteNuevo} (null without a card), or null when the card needs fixing. */
+	const prepararVenta = async () => {
+		if (!ficha) {
+			return { clienteNuevo: null };
+		}
+		const clienteNuevo = await ficha.revisar();
+		return clienteNuevo && { clienteNuevo };
+	};
+	return { nodo, prepararVenta };
 }

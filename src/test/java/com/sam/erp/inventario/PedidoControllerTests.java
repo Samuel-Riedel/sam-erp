@@ -142,6 +142,29 @@ class PedidoControllerTests {
 	}
 
 	@Test
+	void aNewCustomerIsSavedTogetherWithTheSaleOrNotAtAll() throws Exception {
+		llenar();   // 10 of each
+		String nuevo = "\"clienteNuevo\":{\"nombre\":\"Doña Sofía\",\"tipoCliente\":\"DETALLE\"}";
+
+		pedido("{\"tipoMovimiento\":\"SALIDA\"," + nuevo + ",\"lineas\":[{\"productoId\":1,\"cantidad\":11}]}")
+				.andExpect(status().isBadRequest());
+		assertThat(contarSofias()).isZero();
+
+		pedido("{\"tipoMovimiento\":\"SALIDA\"," + nuevo + ",\"lineas\":[{\"productoId\":1,\"cantidad\":2}]}")
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$[0].fechaProximaRecompra").value("2027-01-14"));
+		assertThat(contarSofias()).isEqualTo(1);
+
+		pedido("{\"tipoMovimiento\":\"ENTRADA\"," + nuevo + ",\"lineas\":[{\"productoId\":1,\"cantidad\":1}]}")
+				.andExpect(status().isBadRequest());
+		assertThat(contarSofias()).isEqualTo(1);
+	}
+
+	private int contarSofias() {
+		return jdbcTemplate.queryForObject("SELECT count(*) FROM clientes WHERE nombre = 'Doña Sofía'", Integer.class);
+	}
+
+	@Test
 	void ifOneProductHasNotEnoughStockNothingAtAllIsSaved() throws Exception {
 		llenar();   // 10 of each
 
