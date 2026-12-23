@@ -161,6 +161,15 @@
   --s-acento: var(--p-claro);
   --s-pill: var(--p-pill);
   --s-pill-texto: #ffffff;
+
+  /* Product drawings (docs/ICONOS-PRODUCTOS-HANDOFF.md) */
+  --prod-caja: #f8fafc;
+  --prod-trazo: #334155;
+  --prod-etiqueta: #ffffff;
+  --prod-brillo: rgba(255, 255, 255, 0.85);
+  --prod-linea-op: 0.35;
+  --prod-relleno-mix: 34%;
+  --prod-relleno-base: #ffffff;
 }
 
 /* Dark mode. The soft backgrounds of the warnings turn dark, their text light. */
@@ -177,6 +186,13 @@
   --color-amber-50: #33230a; --color-amber-200: #78500f;
   --color-sky-50: #0b2a3f; --color-sky-200: #075985;
   --color-emerald-50: #06291f; --color-emerald-200: #065f46;
+  --prod-caja: #1e2633;
+  --prod-trazo: #cbd5e1;
+  --prod-etiqueta: #161c26;
+  --prod-brillo: rgba(255, 255, 255, 0.22);
+  --prod-linea-op: 0.4;
+  --prod-relleno-mix: 28%;
+  --prod-relleno-base: #1e2633;
 }
 [data-modo="oscuro"] .text-red-700 { color: #fca5a5; }
 [data-modo="oscuro"] .text-amber-600,
@@ -236,6 +252,72 @@
   .nav-link[aria-current="page"] { @apply bg-acento-suave font-semibold text-acento; }
   .nav-link[aria-current="page"] svg { stroke-width: 2.2; }
   .nav-cta[aria-current="page"] { @apply ring-2 ring-acento ring-offset-2 ring-offset-superficie; }
+
+  /* 6 tintes suaves para el relleno interior del envase (uno por categoría) */
+  .tinte-sky { --prod-tinte: #38bdf8; }
+  .tinte-emerald { --prod-tinte: #34d399; }
+  .tinte-teal { --prod-tinte: #2dd4bf; }
+  .tinte-violet { --prod-tinte: #a78bfa; }
+  .tinte-amber { --prod-tinte: #fbbf24; }
+  .tinte-rose { --prod-tinte: #fb7185; }
+
+  /* Caja y capas del dibujo placeholder de productos (viewBox 64x64) */
+  .prod-icono-caja {
+    background-color: var(--prod-caja);
+    box-shadow: inset 0 0 0 1px var(--s-borde);
+  }
+  .prod-icono-svg {
+    stroke: var(--prod-trazo);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    fill: none;
+  }
+  .prod-relleno {
+    fill: color-mix(in srgb, var(--prod-tinte, #38bdf8) var(--prod-relleno-mix), var(--prod-relleno-base));
+    stroke: var(--prod-trazo);
+    stroke-width: 2.2;
+  }
+  .prod-tapa {
+    fill: color-mix(in srgb, var(--prod-tinte, #38bdf8) 18%, var(--prod-etiqueta));
+    stroke: var(--prod-trazo);
+    stroke-width: 2;
+  }
+  .prod-etiqueta {
+    fill: var(--prod-etiqueta);
+    stroke: var(--prod-trazo);
+    stroke-width: 1.6;
+  }
+  .prod-hueco {
+    fill: var(--prod-caja);
+    stroke: var(--prod-trazo);
+    stroke-width: 2;
+  }
+  .prod-trazo {
+    fill: none;
+    stroke: var(--prod-trazo);
+    stroke-width: 2;
+  }
+  .prod-linea {
+    fill: none;
+    stroke: var(--prod-trazo);
+    stroke-width: 1.7;
+    stroke-opacity: var(--prod-linea-op);
+  }
+  .prod-brillo {
+    fill: none;
+    stroke: var(--prod-brillo);
+    stroke-width: 2.2;
+  }
+  .prod-punto {
+    fill: var(--prod-trazo);
+    fill-opacity: 0.35;
+    stroke: none;
+  }
+  .prod-burbuja {
+    fill: color-mix(in srgb, var(--prod-tinte, #38bdf8) 28%, var(--prod-etiqueta));
+    stroke: var(--prod-trazo);
+    stroke-width: 1.6;
+  }
 
   @media (prefers-reduced-motion: no-preference) {
     .nav-link, .nav-tab { transition: color 0.15s, background-color 0.15s, transform 0.15s; }
