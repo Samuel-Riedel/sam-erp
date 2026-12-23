@@ -20,7 +20,7 @@ import { PESTANA_WHATSAPP, enlaceWhatsApp, numeroInternacional } from './telefon
 
 const MAXIMO_LINEAS = 100; // same limit as the server
 const CLAVE_VISTA = 'sam.vender.vista';
-const CAMPO = 'block w-full border border-slate-300 bg-white text-base focus:border-marca-600 focus:outline-none focus:ring-2 focus:ring-marca-600/30';
+const CAMPO = 'block w-full border border-borde bg-superficie text-base focus:border-acento focus:outline-none focus:ring-2 focus:ring-acento/30';
 const BOTON = 'flex min-h-12 w-full items-center justify-center rounded-xl px-4 py-3 text-sm font-semibold';
 
 const unidadesTexto = (n) => `${n} ${n === 1 ? 'ud' : 'uds'}`;
@@ -51,36 +51,36 @@ export function pintarVender(contenedor, parametros) {
 	});
 	const botonVista = el('button', {
 		type: 'button',
-		class: 'h-11 shrink-0 rounded-full bg-white px-4 text-sm font-medium text-marca-700 ring-1 ring-slate-200 hover:bg-slate-50',
+		class: 'h-11 shrink-0 rounded-full bg-superficie px-4 text-sm font-medium text-acento ring-1 ring-borde hover:bg-superficie-alt',
 	});
 	const categoria = pastillasCategorias(() => pintarCatalogo());
-	const catalogo = el('div', null, el('p', 'text-sm text-slate-500', 'Cargando productos…'));
+	const catalogo = el('div', null, el('p', 'text-sm text-tenue', 'Cargando productos…'));
 	const zonaCatalogo = el('section', { class: 'min-w-0 space-y-3', 'aria-label': 'Catálogo' },
 		el('div', 'flex gap-2', buscador, botonVista),
 		categoria.nodo,
 		catalogo);
 
-	const total = el('span', 'rounded-full bg-marca-50 px-2.5 py-1 text-xs font-semibold text-marca-800');
-	const lineas = el('ul', 'divide-y divide-slate-100');
-	const vacio = el('p', 'py-6 text-center text-sm text-slate-500', 'Toca un producto ',
+	const total = el('span', 'rounded-full bg-acento-suave px-2.5 py-1 text-xs font-semibold text-acento');
+	const lineas = el('ul', 'divide-y divide-borde');
+	const vacio = el('p', 'py-6 text-center text-sm text-tenue', 'Toca un producto ',
 		el('span', 'hidden lg:inline', 'a la izquierda '), 'para empezar la venta.');
 	const selector = crearSelectorCliente((c) => { cliente = c; actualizarTotales(); });
-	const recompra = el('p', 'mt-2 text-xs text-slate-500');
+	const recompra = el('p', 'mt-2 text-xs text-tenue');
 	const nota = el('input', {
 		type: 'text', maxlength: 255, 'aria-label': 'Nota (opcional)', placeholder: 'Ej.: Venta',
 		class: `${CAMPO} rounded-lg px-3 py-2 text-sm`,
 	});
 	const error = el('p', { class: 'rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700', role: 'alert', hidden: true });
-	const confirmarVenta = el('button', { type: 'button', class: `${BOTON} bg-marca-700 text-white hover:bg-marca-800 disabled:opacity-50` });
+	const confirmarVenta = el('button', { type: 'button', class: `${BOTON} bg-cta text-cta-texto hover:bg-cta-hover disabled:opacity-50` });
 	const panel = el('section', {
-		class: 'min-w-0 flex-col gap-3 lg:sticky lg:top-20 lg:flex lg:max-h-[calc(100dvh-6rem)] lg:rounded-2xl lg:bg-white lg:p-4 lg:shadow-sm lg:ring-1 lg:ring-slate-200',
+		class: 'min-w-0 flex-col gap-3 lg:sticky lg:top-20 lg:flex lg:max-h-[calc(100dvh-6rem)] lg:rounded-2xl lg:bg-superficie lg:p-4 lg:shadow-sm lg:ring-1 lg:ring-borde',
 		'aria-label': 'Canasta',
 	},
 	el('div', 'hidden items-center justify-between lg:flex',
-		el('h2', 'text-lg font-semibold text-slate-900', 'Canasta'), total),
+		el('h2', 'text-lg font-semibold text-tinta', 'Canasta'), total),
 	el('div', 'min-h-0 space-y-3 lg:flex-1 lg:overflow-y-auto lg:p-0.5',
-		el('div', 'rounded-2xl bg-white px-4 py-1 shadow-sm ring-1 ring-slate-200 lg:px-0 lg:shadow-none lg:ring-0', lineas, vacio),
-		el('div', 'rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 lg:p-0 lg:shadow-none lg:ring-0',
+		el('div', 'rounded-2xl bg-superficie px-4 py-1 shadow-sm ring-1 ring-borde lg:px-0 lg:shadow-none lg:ring-0', lineas, vacio),
+		el('div', 'rounded-2xl bg-superficie p-4 shadow-sm ring-1 ring-borde lg:p-0 lg:shadow-none lg:ring-0',
 			selector.nodo, recompra),
 		notaPlegable(nota)),
 	el('div', 'mt-3 space-y-2 lg:mt-0',
@@ -91,8 +91,8 @@ export function pintarVender(contenedor, parametros) {
 	const textoBarra = el('span', null);
 	const barra = el('button', {
 		type: 'button',
-		class: 'fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 flex min-h-12 items-center justify-between gap-3 rounded-full bg-marca-700 px-5 text-sm font-semibold text-white shadow-lg hover:bg-marca-800 md:bottom-4 md:left-[15.75rem] lg:hidden',
-	}, textoBarra, el('span', null, 'Continuar →'));
+		class: 'fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 flex min-h-12 items-center justify-between gap-3 rounded-full bg-barra px-5 text-sm font-semibold text-barra-texto shadow-lg dark:border dark:border-white/15 md:bottom-4 md:left-[15.75rem] lg:hidden',
+	}, textoBarra, el('span', 'text-barra-acento', 'Continuar →'));
 
 	const raiz = el('div', 'lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-4 xl:grid-cols-[minmax(0,1fr)_380px]',
 		zonaCatalogo, panel, barra);
@@ -130,15 +130,15 @@ export function pintarVender(contenedor, parametros) {
 	function contador(p) {
 		const boton = (signo, etiqueta) => el('button', {
 			type: 'button', 'aria-label': `${etiqueta} una unidad de ${p.nombre}`,
-			class: 'h-10 w-10 shrink-0 rounded-lg text-xl font-semibold text-marca-700 hover:bg-marca-50 disabled:opacity-30',
+			class: 'h-10 w-10 shrink-0 rounded-lg text-xl font-semibold text-acento hover:bg-acento-suave disabled:opacity-30',
 		}, signo);
 		const menos = boton('−', 'Quitar');
 		const mas = boton('+', 'Añadir');
 		const campo = el('input', {
 			type: 'text', inputmode: 'numeric', 'aria-label': `Cantidad de ${p.nombre}`,
-			class: 'h-10 w-full min-w-0 rounded-lg bg-transparent text-center text-base font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-marca-600/40',
+			class: 'h-10 w-full min-w-0 rounded-lg bg-transparent text-center text-base font-semibold focus:bg-superficie focus:outline-none focus:ring-2 focus:ring-acento/40',
 		});
-		const nodo = el('div', 'flex items-center rounded-lg ring-1 ring-slate-200', menos, campo, mas);
+		const nodo = el('div', 'flex items-center rounded-lg ring-1 ring-borde', menos, campo, mas);
 		const actualizar = () => {
 			const n = cantidadDe(p.id);
 			if (document.activeElement !== campo) {
@@ -175,21 +175,21 @@ export function pintarVender(contenedor, parametros) {
 		},
 		enLista ? miniatura(p) : foto(p, 'aspect-[4/3] w-full', 'text-2xl'),
 		el('span', enLista ? 'block min-w-0 flex-1' : 'mt-2 block',
-			el('span', 'block break-words text-sm font-semibold leading-snug text-slate-900', p.nombre),
-			el('span', 'mt-0.5 block text-xs text-slate-500',
+			el('span', 'block break-words text-sm font-semibold leading-snug text-tinta', p.nombre),
+			el('span', 'mt-0.5 block text-xs text-tenue',
 				[p.presentacion, `Stock ${p.stockActual}`].filter(Boolean).join(' · ')),
 			aviso && el('span', 'mt-1 inline-block', aviso)));
 		sumar.addEventListener('click', () => fijar(p.id, cantidadDe(p.id) + 1));
 
-		const badge = el('span', 'pointer-events-none absolute right-2 top-2 flex h-7 min-w-7 items-center justify-center rounded-full bg-marca-700 px-1.5 text-xs font-bold text-white shadow');
+		const badge = el('span', 'pointer-events-none absolute right-2 top-2 flex h-7 min-w-7 items-center justify-center rounded-full bg-badge px-1.5 text-xs font-bold text-badge-texto shadow');
 		const pasos = contador(p);
 		const hueco = el('div', enLista ? 'w-32 shrink-0' : 'mt-2', pasos.nodo);
 		const nodo = el('li', null, sumar, hueco, badge);
 
 		const actualizar = () => {
 			const n = cantidadDe(p.id);
-			nodo.className = `relative rounded-2xl bg-white p-2 ${enLista ? 'flex items-center gap-2' : 'flex flex-col justify-between'} `
-				+ (n > 0 ? 'ring-2 ring-marca-600' : 'ring-1 ring-slate-200') + (agotado ? ' opacity-50' : '');
+			nodo.className = `relative rounded-2xl bg-superficie p-2 ${enLista ? 'flex items-center gap-2' : 'flex flex-col justify-between'} `
+				+ (n > 0 ? 'ring-2 ring-elegido' : 'ring-1 ring-borde') + (agotado ? ' opacity-50' : '');
 			badge.textContent = String(n);
 			badge.hidden = n === 0 || enLista;
 			hueco.hidden = n === 0;
@@ -210,7 +210,7 @@ export function pintarVender(contenedor, parametros) {
 		const visibles = filtrarProductos([...productos.values()], buscador.value).filter(categoria.coincide)
 			.sort((a, b) => (a.stockActual === 0) - (b.stockActual === 0) || a.nombre.localeCompare(b.nombre, 'es'));
 		if (visibles.length === 0) {
-			catalogo.replaceChildren(el('p', 'rounded-2xl bg-white px-4 py-8 text-center text-sm text-slate-500 ring-1 ring-slate-200',
+			catalogo.replaceChildren(el('p', 'rounded-2xl bg-superficie px-4 py-8 text-center text-sm text-tenue ring-1 ring-borde',
 				productos.size === 0 ? 'Todavía no hay productos activos.' : 'Ningún producto coincide con la búsqueda.'));
 			return;
 		}
@@ -231,8 +231,8 @@ export function pintarVender(contenedor, parametros) {
 		const nodo = el('li', 'flex items-center gap-3 py-3',
 			miniatura(p),
 			el('div', 'min-w-0 flex-1',
-				el('p', 'break-words text-sm font-semibold leading-snug text-slate-900', p.nombre),
-				p.presentacion && el('p', 'text-xs text-slate-500', p.presentacion),
+				el('p', 'break-words text-sm font-semibold leading-snug text-tinta', p.nombre),
+				p.presentacion && el('p', 'text-xs text-tenue', p.presentacion),
 				quitar),
 			el('div', 'w-32 shrink-0', pasos.nodo));
 		return { nodo, actualizar: pasos.actualizar };
@@ -486,7 +486,7 @@ function dialogoExito(vendido, { nueva, inicio }) {
 	const mensaje = resumenWhatsApp(vendido);
 	const numero = numeroInternacional(vendido.cliente?.telefono);
 
-	const copiar = el('button', { type: 'button', class: `${BOTON} text-marca-700 hover:bg-marca-50` }, 'Copiar resumen');
+	const copiar = el('button', { type: 'button', class: `${BOTON} text-acento hover:bg-acento-suave` }, 'Copiar resumen');
 	const texto = el('textarea', { class: `${CAMPO} rounded-lg p-2 text-sm`, rows: 5, readonly: true, hidden: true, 'aria-label': 'Resumen de la venta' });
 	texto.value = mensaje;
 	copiar.addEventListener('click', async () => {
@@ -500,24 +500,24 @@ function dialogoExito(vendido, { nueva, inicio }) {
 		}
 	});
 
-	const otra = el('button', { type: 'button', class: `${BOTON} bg-marca-700 text-white hover:bg-marca-800` }, 'Nueva venta');
-	const volver = el('button', { type: 'button', class: `${BOTON} text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50` }, 'Ir al Inicio');
+	const otra = el('button', { type: 'button', class: `${BOTON} bg-cta text-cta-texto hover:bg-cta-hover` }, 'Nueva venta');
+	const volver = el('button', { type: 'button', class: `${BOTON} text-tinta ring-1 ring-borde hover:bg-superficie-alt` }, 'Ir al Inicio');
 	otra.addEventListener('click', nueva);
 	volver.addEventListener('click', inicio);
 
 	return el('dialog', {
-		class: 'm-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl bg-white p-0 shadow-xl backdrop:bg-slate-900/50',
+		class: 'm-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl bg-superficie p-0 shadow-xl backdrop:bg-slate-900/50',
 		'aria-label': 'Venta registrada',
 	}, el('div', 'space-y-3 p-5',
 		el('img', {
 			src: '/img/venta-lista.jpg', alt: '', width: 144, height: 144,
-			class: 'arte-exito mx-auto h-36 w-36 object-contain',
+			class: 'arte-exito mx-auto h-36 w-36 object-contain dark:rounded-3xl dark:bg-superficie dark:p-2',
 		}),
-		el('h2', 'text-center text-xl font-bold text-marca-800', '¡Venta registrada!'),
-		vendido.cliente && el('p', 'text-center text-sm text-slate-600', vendido.cliente.nombre),
-		el('ul', 'divide-y divide-slate-100 rounded-xl bg-slate-50 px-3', ...vendido.lineas.map((l) =>
+		el('h2', 'text-center text-xl font-bold text-acento', '¡Venta registrada!'),
+		vendido.cliente && el('p', 'text-center text-sm text-tenue', vendido.cliente.nombre),
+		el('ul', 'divide-y divide-borde rounded-xl bg-superficie-alt px-3', ...vendido.lineas.map((l) =>
 			el('li', 'flex justify-between gap-3 py-2 text-sm',
-				el('span', 'min-w-0 text-slate-700', l.nombre, l.presentacion ? ` · ${l.presentacion}` : ''),
+				el('span', 'min-w-0 text-tinta', l.nombre, l.presentacion ? ` · ${l.presentacion}` : ''),
 				el('b', 'shrink-0', `× ${l.cantidad}`)))),
 		el('a', {
 			class: `${BOTON} bg-green-600 text-white hover:bg-green-700`,

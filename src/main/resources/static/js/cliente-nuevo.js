@@ -10,7 +10,7 @@ import { api } from './api.js';
 import { el } from './dom.js';
 import { PAISES, PREFIJO_HONDURAS, unirTelefono } from './telefono.js';
 
-const CAMPO = 'mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base focus:border-marca-600 focus:outline-none focus:ring-2 focus:ring-marca-600/30';
+const CAMPO = 'mt-1 block w-full rounded-lg border border-borde px-3 py-2.5 text-base focus:border-acento focus:outline-none focus:ring-2 focus:ring-acento/30';
 const TRATAMIENTOS = new Set(['don', 'dona', 'sr', 'sra', 'senor', 'senora', 'la', 'el', 'de']);
 
 /** Without capitals, accents or extra spaces: "Doña  Sofía" -> "dona sofia". */
@@ -49,10 +49,10 @@ export function fichaClienteNuevo(inicial, alElegir, alNombrar, alQuitar) {
 	const lista = el('div', { 'aria-live': 'polite' });
 	const error = el('p', { class: 'text-sm text-red-700', role: 'alert' });
 	error.hidden = true;
-	const quitar = el('button', { type: 'button', class: 'text-sm font-medium text-slate-600 hover:underline' }, 'Quitar cliente nuevo');
+	const quitar = el('button', { type: 'button', class: 'text-sm font-medium text-tenue hover:underline' }, 'Quitar cliente nuevo');
 	let otraPersona = false;
 
-	const etiqueta = (para, texto, ...extra) => el('label', { for: para, class: 'block text-sm font-medium text-slate-700' }, texto, ...extra);
+	const etiqueta = (para, texto, ...extra) => el('label', { for: para, class: 'block text-sm font-medium text-tinta' }, texto, ...extra);
 
 	const fallo = (texto, campo) => {
 		error.textContent = texto;
@@ -65,7 +65,7 @@ export function fichaClienteNuevo(inicial, alElegir, alNombrar, alQuitar) {
 			lista.replaceChildren();
 			return;
 		}
-		const distinta = el('button', { type: 'button', class: 'mt-2 rounded-lg px-3 py-2 text-sm font-medium text-marca-700 ring-1 ring-marca-600 hover:bg-marca-50' }, 'Es otra persona');
+		const distinta = el('button', { type: 'button', class: 'mt-2 rounded-lg px-3 py-2 text-sm font-medium text-acento ring-1 ring-acento hover:bg-acento-suave' }, 'Es otra persona');
 		distinta.addEventListener('click', () => {
 			otraPersona = true;
 			error.hidden = true;
@@ -73,10 +73,10 @@ export function fichaClienteNuevo(inicial, alElegir, alNombrar, alQuitar) {
 		});
 		lista.replaceChildren(
 			el('p', 'text-xs font-medium text-amber-800', '¿Es alguno de estos? Tóquelo, o diga que es otra persona:'),
-			el('ul', 'mt-1 rounded-lg bg-white ring-1 ring-slate-200', ...clientes.map((c) => {
-				const opcion = el('button', { type: 'button', class: 'block w-full px-3 py-2 text-left text-sm hover:bg-slate-50' },
-					el('span', 'font-medium text-slate-900', c.nombre), ' ',
-					el('span', 'text-xs text-slate-500', `${c.codigoCliente}${c.telefono ? ` · ${c.telefono}` : ''}`));
+			el('ul', 'mt-1 rounded-lg bg-superficie ring-1 ring-borde', ...clientes.map((c) => {
+				const opcion = el('button', { type: 'button', class: 'block w-full px-3 py-2 text-left text-sm hover:bg-superficie-alt' },
+					el('span', 'font-medium text-tinta', c.nombre), ' ',
+					el('span', 'text-xs text-tenue', `${c.codigoCliente}${c.telefono ? ` · ${c.telefono}` : ''}`));
 				opcion.addEventListener('click', () => alElegir(c));
 				return el('li', null, opcion);
 			})),
@@ -135,15 +135,15 @@ export function fichaClienteNuevo(inicial, alElegir, alNombrar, alQuitar) {
 		return { nombre: nombre.value.trim(), telefono: tel.telefono, tipoCliente: tipo.value };
 	};
 
-	const nodo = el('div', 'mt-1 space-y-3 rounded-lg bg-slate-50 p-3 ring-1 ring-slate-200',
-		el('p', 'text-sm font-semibold text-slate-900', 'Cliente nuevo'),
+	const nodo = el('div', 'mt-1 space-y-3 rounded-lg bg-superficie-alt p-3 ring-1 ring-borde',
+		el('p', 'text-sm font-semibold text-tinta', 'Cliente nuevo'),
 		el('div', null, etiqueta('nuevo-nombre', 'Nombre'), nombre),
 		el('div', null,
-			etiqueta('nuevo-telefono', 'Teléfono', el('span', 'font-normal text-slate-400', ' (opcional)')),
+			etiqueta('nuevo-telefono', 'Teléfono', el('span', 'font-normal text-tenue', ' (opcional)')),
 			el('div', 'flex gap-2', pais, telefono)),
 		el('div', null, etiqueta('nuevo-tipo', 'Tipo de cliente'), tipo),
 		lista, error,
-		el('p', 'text-xs text-slate-500', 'Se guardará junto con la venta.'),
+		el('p', 'text-xs text-tenue', 'Se guardará junto con la venta.'),
 		quitar);
 	// Enter here must not submit the sale.
 	nodo.addEventListener('keydown', (evento) => {

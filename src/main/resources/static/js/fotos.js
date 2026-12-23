@@ -16,6 +16,23 @@ export function iniciales(nombre) {
 		.join('').slice(0, 2).toUpperCase();
 }
 
+/** One soft colour per category for products without a photo (full class names, so Tailwind finds them). */
+const TONOS = [
+	'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300',
+	'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
+	'bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300',
+	'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300',
+	'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
+	'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300',
+];
+
+/** Same category, same colour; without a category, the name decides. */
+function tono(p) {
+	const numero = p.categoriaId
+		?? [...String(p.nombre ?? '')].reduce((suma, letra) => suma + letra.codePointAt(0), 0);
+	return TONOS[numero % TONOS.length];
+}
+
 /** Small square photo of a product; without one, a box with its initials so lists stay aligned. */
 export function miniatura(p) {
 	return foto(p, 'h-14 w-14 shrink-0', 'text-base');
@@ -25,11 +42,11 @@ export function miniatura(p) {
 export function foto(p, tamano, letra) {
 	if (!p.imagenVersion) {
 		return el('span', {
-			class: `flex items-center justify-center rounded-xl bg-marca-50 font-bold text-marca-700 ${letra} ${tamano}`,
+			class: `flex items-center justify-center rounded-xl font-bold ${tono(p)} ${letra} ${tamano}`,
 			'aria-hidden': 'true',
 		}, iniciales(p.nombre));
 	}
-	const imagen = el('img', { alt: '', class: `block rounded-xl bg-marca-50 object-cover ${tamano}` });
+	const imagen = el('img', { alt: '', class: `block rounded-xl bg-acento-suave object-cover ${tamano}` });
 	const clave = `${p.id}:${p.imagenVersion}`;
 	if (!cargadas.has(clave)) {
 		cargadas.set(clave, api(`/api/productos/${encodeURIComponent(p.id)}/imagen`).then((r) => r.datos));

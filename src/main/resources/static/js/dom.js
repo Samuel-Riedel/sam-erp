@@ -64,14 +64,14 @@ export function confirmar(titulo, texto, textoSi, { peligro = false } = {}) {
 			class: `rounded-lg px-4 py-2.5 text-sm font-semibold text-white ${peligro ? 'bg-red-700 hover:bg-red-800' : 'bg-marca-700 hover:bg-marca-800'}`,
 		}, textoSi);
 		const no = el('button', {
-			type: 'button', class: 'rounded-lg px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100',
+			type: 'button', class: 'rounded-lg px-4 py-2.5 text-sm font-medium text-tenue hover:bg-superficie-alt',
 		}, 'Cancelar');
 		const dialogo = el('dialog', {
-			class: 'm-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-white p-0 shadow-xl backdrop:bg-slate-900/50',
+			class: 'm-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-superficie p-0 shadow-xl backdrop:bg-slate-900/50',
 			'aria-label': titulo,
 		}, el('div', 'space-y-4 p-5',
-			el('h2', 'text-lg font-semibold text-slate-900', titulo),
-			el('p', 'text-sm text-slate-600', texto),
+			el('h2', 'text-lg font-semibold text-tinta', titulo),
+			el('p', 'text-sm text-tenue', texto),
 			el('div', 'flex justify-end gap-2', no, si)));
 		let respuesta = false;
 		si.addEventListener('click', () => { respuesta = true; dialogo.close(); });
@@ -87,7 +87,7 @@ export function confirmar(titulo, texto, textoSi, { peligro = false } = {}) {
 /** Folds an optional field away under "+ Agregar nota (opcional)". */
 export function notaPlegable(campo) {
 	return el('details', null,
-		el('summary', 'cursor-pointer list-none [&::-webkit-details-marker]:hidden py-1 text-sm font-medium text-marca-700', '+ Agregar nota (opcional)'),
+		el('summary', 'cursor-pointer list-none [&::-webkit-details-marker]:hidden py-1 text-sm font-medium text-acento', '+ Agregar nota (opcional)'),
 		el('div', 'mt-1', campo));
 }
 

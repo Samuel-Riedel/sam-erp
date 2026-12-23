@@ -23,7 +23,7 @@ const ESTILO_ESTADO = {
 };
 
 const ACCION = 'flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl p-3 text-center text-sm font-semibold shadow-sm';
-const PULSO = 'flex min-h-28 flex-col items-center justify-center rounded-2xl bg-white p-3 text-center shadow-sm ring-1 ring-slate-200 hover:bg-slate-50';
+const PULSO = 'flex min-h-28 flex-col items-center justify-center rounded-2xl bg-superficie p-3 text-center shadow-sm ring-1 ring-borde hover:bg-superficie-alt';
 
 /**
  * @param {HTMLElement} contenedor
@@ -33,26 +33,26 @@ export function pintarInicio(contenedor, usuario) {
 	const nombre = usuario.nombre.split(/[\s(]/)[0] || usuario.nombre;
 	const signo = () => el('span', { class: 'text-3xl font-light leading-none', 'aria-hidden': 'true' }, '+');
 
-	const vender = el('a', { href: '#/vender', class: `${ACCION} bg-marca-700 text-white hover:bg-marca-800` },
+	const vender = el('a', { href: '#/vender', class: `${ACCION} bg-cta text-cta-texto hover:bg-cta-hover` },
 		signo(), 'Nueva venta');
-	const recibir = el('button', { type: 'button', class: `${ACCION} bg-white text-marca-700 ring-1 ring-marca-600 hover:bg-marca-50` },
+	const recibir = el('button', { type: 'button', class: `${ACCION} bg-superficie text-acento ring-1 ring-acento hover:bg-acento-suave` },
 		signo(), 'Recibir stock');
 
 	const cifra = (color) => el('span', `text-3xl font-bold leading-none ${color}`, '…');
-	const ventas = cifra('text-slate-900');
-	const bajos = cifra('text-slate-900');
+	const ventas = cifra('text-tinta');
+	const bajos = cifra('text-tinta');
 	const agotados = el('span', { class: 'mt-1 text-xs font-medium text-red-700', hidden: true });
 	const tarjetaStock = el('a', { href: '#/inventario?filtro=bajo', class: PULSO },
-		bajos, el('span', 'mt-1 text-sm text-slate-500', 'Stock bajo'), agotados);
+		bajos, el('span', 'mt-1 text-sm text-tenue', 'Stock bajo'), agotados);
 
 	contenedor.append(
-		el('h2', 'text-2xl font-bold text-slate-900', `Hola, ${nombre}`),
-		el('p', 'mb-4 text-sm text-slate-500', `${fechaLarga().split(/[\s,]/)[0]} · Honduras`),
+		el('h2', 'text-2xl font-bold text-tinta', `Hola, ${nombre}`),
+		el('p', 'mb-4 text-sm text-tenue', `${fechaLarga().split(/[\s,]/)[0]} · Honduras`),
 		// Two by two on phones; one row of four on wide screens.
 		el('div', 'grid grid-cols-2 gap-3 lg:grid-cols-4',
 			vender,
 			recibir,
-			el('a', { href: '#/resumen', class: PULSO }, ventas, el('span', 'mt-1 text-sm text-slate-500', 'Ventas hoy')),
+			el('a', { href: '#/resumen', class: PULSO }, ventas, el('span', 'mt-1 text-sm text-tenue', 'Ventas hoy')),
 			tarjetaStock));
 
 	const cargarVentas = async () => {
@@ -71,7 +71,7 @@ export function pintarInicio(contenedor, usuario) {
 			const sin = productos.filter((p) => estadoStock(p) === 'agotado').length;
 			bajos.textContent = String(bajo);
 			bajos.classList.toggle('text-amber-600', bajo > 0);
-			bajos.classList.toggle('text-slate-900', bajo === 0);
+			bajos.classList.toggle('text-tinta', bajo === 0);
 			agotados.textContent = `· ${sin} ${sin === 1 ? 'agotado' : 'agotados'}`;
 			agotados.hidden = sin === 0;
 			tarjetaStock.href = `#/inventario?filtro=${bajo === 0 && sin > 0 ? 'agotados' : 'bajo'}`;
@@ -88,11 +88,11 @@ export function pintarInicio(contenedor, usuario) {
 
 function pintarPanelRecompras(contenedor) {
 	const total = el('span', { class: 'rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200', hidden: true });
-	const lista = el('div', 'mt-3', el('p', 'text-sm text-slate-500', 'Cargando…'));
+	const lista = el('div', 'mt-3', el('p', 'text-sm text-tenue', 'Cargando…'));
 
 	contenedor.append(el('section', { class: 'mt-6', 'aria-labelledby': 'titulo-recompras' },
 		el('div', 'flex items-center justify-between gap-2',
-			el('h3', { id: 'titulo-recompras', class: 'text-lg font-semibold text-slate-900' }, 'Clientes por contactar'),
+			el('h3', { id: 'titulo-recompras', class: 'text-lg font-semibold text-tinta' }, 'Clientes por contactar'),
 			total),
 		lista));
 	cargar(total, lista);
@@ -105,7 +105,7 @@ async function cargar(total, lista) {
 	} catch (error) {
 		total.hidden = true;
 		lista.replaceChildren(mensajeError(error.message, () => {
-			lista.replaceChildren(el('p', 'text-sm text-slate-500', 'Cargando…'));
+			lista.replaceChildren(el('p', 'text-sm text-tenue', 'Cargando…'));
 			cargar(total, lista);
 		}));
 		return;
@@ -117,7 +117,7 @@ async function cargar(total, lista) {
 	total.textContent = String(recompras.length);
 	total.hidden = recompras.length === 0;
 	if (recompras.length === 0) {
-		lista.replaceChildren(el('p', 'rounded-2xl bg-white px-4 py-6 text-center text-sm text-slate-500 ring-1 ring-slate-200',
+		lista.replaceChildren(el('p', 'rounded-2xl bg-superficie px-4 py-6 text-center text-sm text-tenue ring-1 ring-borde',
 			'No hay clientes por contactar. ¡Todo al día!'));
 		return;
 	}
@@ -130,26 +130,26 @@ function tarjetaRecompra(r, recargar) {
 	const error = el('p', { class: 'mt-2 text-sm text-red-700', role: 'alert', hidden: true });
 	const numero = numeroInternacional(r.telefono);
 	const venderle = el('a', {
-		class: `${CLASE_BOTON} bg-marca-700 text-white hover:bg-marca-800`,
+		class: `${CLASE_BOTON} bg-cta text-cta-texto hover:bg-cta-hover`,
 		href: `#/vender?${new URLSearchParams({ cliente: r.clienteId, producto: r.productoId, cantidad: r.cantidad })}`,
 	}, 'Venderle');
 
-	return el('li', 'flex min-w-0 flex-col rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200',
+	return el('li', 'flex min-w-0 flex-col rounded-2xl bg-superficie p-4 shadow-sm ring-1 ring-borde',
 		el('div', 'flex items-start justify-between gap-3',
 			el('div', 'min-w-0',
-				el('p', 'break-words font-semibold text-slate-900',
-					r.cliente, ' ', el('span', 'text-xs font-normal text-slate-500', `(${r.codigoCliente})`)),
-				el('p', 'mt-0.5 text-sm text-slate-700',
+				el('p', 'break-words font-semibold text-tinta',
+					r.cliente, ' ', el('span', 'text-xs font-normal text-tenue', `(${r.codigoCliente})`)),
+				el('p', 'mt-0.5 text-sm text-tinta',
 					`${r.cantidad} × ${r.producto}`, r.presentacion ? ` · ${r.presentacion}` : ''),
-				el('p', 'mt-0.5 text-xs text-slate-500',
+				el('p', 'mt-0.5 text-xs text-tenue',
 					`Compró ${haceDias(r.diasDesdeCompra)} (${fechaCorta(r.fechaCompra)})`)),
 			el('span', `shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${ESTILO_ESTADO[r.estado]}`,
 				textoEstado(r))),
 		el('div', 'mt-auto flex gap-2 pt-3', numero && enlaceMensaje(r, numero), venderle),
 		el('div', 'mt-1 flex flex-wrap items-center justify-between gap-x-3',
 			numero
-				? el('a', { class: `${CLASE_SUAVE} text-slate-600`, href: `tel:+${numero}` }, 'Llamar')
-				: el('span', 'py-2 text-xs text-slate-500', 'Sin teléfono registrado'),
+				? el('a', { class: `${CLASE_SUAVE} text-tenue`, href: `tel:+${numero}` }, 'Llamar')
+				: el('span', 'py-2 text-xs text-tenue', 'Sin teléfono registrado'),
 			botonContactado(r, error, recargar)),
 		error);
 }
@@ -201,7 +201,7 @@ function botonContactado(r, error, recargar) {
 	const TEXTO = 'Marcar contactado';
 	const boton = el('button', {
 		type: 'button',
-		class: `${CLASE_SUAVE} text-marca-700 disabled:opacity-60`,
+		class: `${CLASE_SUAVE} text-acento disabled:opacity-60`,
 	}, TEXTO);
 
 	boton.addEventListener('click', async () => {
@@ -233,7 +233,7 @@ function botonContactado(r, error, recargar) {
 function mensajeError(texto, reintentar) {
 	const boton = el('button', {
 		type: 'button',
-		class: 'mt-2 rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-red-700 ring-1 ring-red-200 hover:bg-red-50',
+		class: 'mt-2 rounded-lg bg-superficie px-3 py-1.5 text-sm font-medium text-red-700 ring-1 ring-red-200 hover:bg-red-50',
 	}, 'Reintentar');
 	boton.addEventListener('click', reintentar);
 	return el('div', { class: 'rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700', role: 'alert' },

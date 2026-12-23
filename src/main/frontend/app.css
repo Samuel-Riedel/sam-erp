@@ -6,29 +6,219 @@
 @import "tailwindcss" source(none);
 @source "../resources/static";
 
-@theme {
-  /* SAM brand: fresh teal, as in cleaning products */
-  --color-marca-50: #effdfa;
-  --color-marca-100: #c8f8ee;
-  --color-marca-500: #14b8a6;
-  --color-marca-600: #0d9488;
-  --color-marca-700: #0f766e;
-  --color-marca-800: #115e59;
-  --color-marca-900: #134e4a;
+/* Dark mode is chosen in the app ("Apariencia"), not by the phone: <html data-modo="oscuro">. */
+@custom-variant dark (&:where([data-modo="oscuro"], [data-modo="oscuro"] *));
+
+/*
+ * Colour roles. "inline": every utility reads the variable where it is used, so changing
+ * data-tema / data-modo on <html> repaints the whole app. --p-* are the palette's own
+ * colours, --s-* the surfaces of light or dark mode.
+ */
+@theme inline {
+  --color-fondo: var(--s-fondo);
+  --color-superficie: var(--s-superficie);
+  --color-superficie-alt: var(--s-superficie-alt);
+  --color-borde: var(--s-borde);
+  --color-tinta: var(--s-tinta);
+  --color-tenue: var(--s-tenue);
+
+  --color-cta: var(--p-cta);
+  --color-cta-hover: color-mix(in srgb, var(--p-cta) 88%, black);
+  --color-cta-texto: var(--p-cta-texto);
+  --color-barra: var(--p-barra);
+  --color-barra-texto: #ffffff;
+  --color-barra-acento: var(--p-barra-acento);
+  --color-pill: var(--s-pill);
+  --color-pill-texto: var(--s-pill-texto);
+  --color-elegido: var(--p-elegido);
+  --color-badge: var(--p-badge);
+  --color-badge-texto: var(--p-badge-texto);
+  --color-acento: var(--s-acento);
+  --color-acento-suave: color-mix(in srgb, var(--s-acento) 11%, var(--s-superficie));
+  --color-acento-suave-texto: var(--s-acento);
+
+  /* Solid buttons with white text (Guardar, Sí...): the palette's dark accent in both modes. */
+  --color-marca-500: color-mix(in srgb, var(--p-claro) 75%, white);
+  --color-marca-600: color-mix(in srgb, var(--p-claro) 88%, white);
+  --color-marca-700: var(--p-claro);
+  --color-marca-800: color-mix(in srgb, var(--p-claro) 82%, black);
 }
+
+/* The palettes. [data-muestra] paints the three dots of each option in "Apariencia". */
+:root,
+[data-tema="treinta"],
+[data-muestra="treinta"] {
+  --p-fondo: #fafaf7; --p-cta: #facc15; --p-cta-texto: #18181b; --p-barra: #18181b; --p-barra-acento: #facc15;
+  --p-pill: #18181b; --p-elegido: #eab308; --p-badge: #10b981; --p-badge-texto: #ffffff;
+  --p-claro: #047857; --p-oscuro: #facc15;
+}
+[data-tema="azul"],
+[data-muestra="azul"] {
+  --p-fondo: #f4f8ff; --p-cta: #2563eb; --p-cta-texto: #ffffff; --p-barra: #0284c7; --p-barra-acento: #ffffff;
+  --p-pill: #2563eb; --p-elegido: #2563eb; --p-badge: #06b6d4; --p-badge-texto: #ffffff;
+  --p-claro: #1d4ed8; --p-oscuro: #38bdf8;
+}
+[data-tema="esmeralda"],
+[data-muestra="esmeralda"] {
+  --p-fondo: #f6faf8; --p-cta: #059669; --p-cta-texto: #ffffff; --p-barra: #0d9488; --p-barra-acento: #ffffff;
+  --p-pill: #059669; --p-elegido: #10b981; --p-badge: #f97316; --p-badge-texto: #ffffff;
+  --p-claro: #047857; --p-oscuro: #34d399;
+}
+[data-tema="caribe"],
+[data-muestra="caribe"] {
+  --p-fondo: #f4fbfc; --p-cta: #0891b2; --p-cta-texto: #ffffff; --p-barra: #0369a1; --p-barra-acento: #ffffff;
+  --p-pill: #0891b2; --p-elegido: #06b6d4; --p-badge: #f59e0b; --p-badge-texto: #ffffff;
+  --p-claro: #0e7490; --p-oscuro: #22d3ee;
+}
+[data-tema="indigo"],
+[data-muestra="indigo"] {
+  --p-fondo: #f6f6ff; --p-cta: #4f46e5; --p-cta-texto: #ffffff; --p-barra: #6d28d9; --p-barra-acento: #ffffff;
+  --p-pill: #4f46e5; --p-elegido: #6366f1; --p-badge: #10b981; --p-badge-texto: #ffffff;
+  --p-claro: #4338ca; --p-oscuro: #a5b4fc;
+}
+[data-tema="coral"],
+[data-muestra="coral"] {
+  --p-fondo: #fff8f8; --p-cta: #f43f5e; --p-cta-texto: #ffffff; --p-barra: #0f172a; --p-barra-acento: #fda4af;
+  --p-pill: #0f172a; --p-elegido: #f43f5e; --p-badge: #f43f5e; --p-badge-texto: #ffffff;
+  --p-claro: #be123c; --p-oscuro: #fb7185;
+}
+[data-tema="lima"],
+[data-muestra="lima"] {
+  --p-fondo: #f8faf6; --p-cta: #84cc16; --p-cta-texto: #142607; --p-barra: #111827; --p-barra-acento: #bef264;
+  --p-pill: #111827; --p-elegido: #65a30d; --p-badge: #111827; --p-badge-texto: #bef264;
+  --p-claro: #3f6212; --p-oscuro: #a3e635;
+}
+[data-tema="naranja"],
+[data-muestra="naranja"] {
+  --p-fondo: #fffaf5; --p-cta: #ea580c; --p-cta-texto: #ffffff; --p-barra: #1e3a8a; --p-barra-acento: #ffffff;
+  --p-pill: #1e3a8a; --p-elegido: #f97316; --p-badge: #f97316; --p-badge-texto: #ffffff;
+  --p-claro: #c2410c; --p-oscuro: #fb923c;
+}
+[data-tema="oceano-sol"],
+[data-muestra="oceano-sol"] {
+  --p-fondo: #f5f8fc; --p-cta: #fbbf24; --p-cta-texto: #0f2942; --p-barra: #0f2942; --p-barra-acento: #fde047;
+  --p-pill: #0f2942; --p-elegido: #f59e0b; --p-badge: #0284c7; --p-badge-texto: #ffffff;
+  --p-claro: #0f2942; --p-oscuro: #fbbf24;
+}
+[data-tema="menta-lavanda"],
+[data-muestra="menta-lavanda"] {
+  --p-fondo: #f9f7ff; --p-cta: #8b5cf6; --p-cta-texto: #ffffff; --p-barra: #7c3aed; --p-barra-acento: #ffffff;
+  --p-pill: #7c3aed; --p-elegido: #8b5cf6; --p-badge: #14b8a6; --p-badge-texto: #ffffff;
+  --p-claro: #6d28d9; --p-oscuro: #c4b5fd;
+}
+[data-tema="terracota-oliva"],
+[data-muestra="terracota-oliva"] {
+  --p-fondo: #fbf9f5; --p-cta: #c2410c; --p-cta-texto: #ffffff; --p-barra: #365314; --p-barra-acento: #fef08a;
+  --p-pill: #365314; --p-elegido: #ea580c; --p-badge: #4d7c0f; --p-badge-texto: #ffffff;
+  --p-claro: #9a3412; --p-oscuro: #fb923c;
+}
+[data-tema="fucsia-indigo"],
+[data-muestra="fucsia-indigo"] {
+  --p-fondo: #fdf6fa; --p-cta: #db2777; --p-cta-texto: #ffffff; --p-barra: #1e1b4b; --p-barra-acento: #f9a8d4;
+  --p-pill: #1e1b4b; --p-elegido: #ec4899; --p-badge: #db2777; --p-badge-texto: #ffffff;
+  --p-claro: #be185d; --p-oscuro: #f472b6;
+}
+[data-tema="cielo-limon"],
+[data-muestra="cielo-limon"] {
+  --p-fondo: #f2faff; --p-cta: #fde047; --p-cta-texto: #0c4a6e; --p-barra: #0284c7; --p-barra-acento: #fef08a;
+  --p-pill: #0284c7; --p-elegido: #0ea5e9; --p-badge: #0284c7; --p-badge-texto: #ffffff;
+  --p-claro: #0369a1; --p-oscuro: #38bdf8;
+}
+[data-tema="bosque-dorado"],
+[data-muestra="bosque-dorado"] {
+  --p-fondo: #f6f9f6; --p-cta: #166534; --p-cta-texto: #ffffff; --p-barra: #14532d; --p-barra-acento: #fcd34d;
+  --p-pill: #14532d; --p-elegido: #f59e0b; --p-badge: #f59e0b; --p-badge-texto: #1c1917;
+  --p-claro: #14532d; --p-oscuro: #4ade80;
+}
+[data-tema="uva-turquesa"],
+[data-muestra="uva-turquesa"] {
+  --p-fondo: #faf5ff; --p-cta: #9333ea; --p-cta-texto: #ffffff; --p-barra: #7e22ce; --p-barra-acento: #ffffff;
+  --p-pill: #7e22ce; --p-elegido: #a855f7; --p-badge: #06b6d4; --p-badge-texto: #ffffff;
+  --p-claro: #7e22ce; --p-oscuro: #c084fc;
+}
+[data-tema="rojo-comercial"],
+[data-muestra="rojo-comercial"] {
+  --p-fondo: #fff9f8; --p-cta: #dc2626; --p-cta-texto: #ffffff; --p-barra: #1c1917; --p-barra-acento: #fca5a5;
+  --p-pill: #1c1917; --p-elegido: #ef4444; --p-badge: #dc2626; --p-badge-texto: #ffffff;
+  --p-claro: #b91c1c; --p-oscuro: #f87171;
+}
+[data-tema="sam-clasico"],
+[data-muestra="sam-clasico"] {
+  --p-fondo: #f1f5f9; --p-cta: #0f766e; --p-cta-texto: #ffffff; --p-barra: #0f766e; --p-barra-acento: #ffffff;
+  --p-pill: #0f766e; --p-elegido: #0d9488; --p-badge: #0f766e; --p-badge-texto: #ffffff;
+  --p-claro: #0f766e; --p-oscuro: #2dd4bf;
+}
+
+/* Light mode */
+:root {
+  color-scheme: light;
+  --s-fondo: var(--p-fondo);
+  --s-superficie: #ffffff;
+  --s-superficie-alt: #f1f5f9;
+  --s-borde: #e2e8f0;
+  --s-tinta: #0f172a;
+  --s-tenue: #64748b;
+  --s-acento: var(--p-claro);
+  --s-pill: var(--p-pill);
+  --s-pill-texto: #ffffff;
+}
+
+/* Dark mode. The soft backgrounds of the warnings turn dark, their text light. */
+:root[data-modo="oscuro"] {
+  color-scheme: dark;
+  --s-fondo: #0d1117;
+  --s-superficie: #161c26;
+  --s-superficie-alt: #1e2633;
+  --s-borde: #273142;
+  --s-tinta: #f8fafc;
+  --s-tenue: #94a3b8;
+  --s-acento: var(--p-oscuro);
+  --color-red-50: #3b1218; --color-red-200: #7f1d1d; --color-red-300: #991b1b;
+  --color-amber-50: #33230a; --color-amber-200: #78500f;
+  --color-sky-50: #0b2a3f; --color-sky-200: #075985;
+  --color-emerald-50: #06291f; --color-emerald-200: #065f46;
+}
+[data-modo="oscuro"] .text-red-700 { color: #fca5a5; }
+[data-modo="oscuro"] .text-amber-600,
+[data-modo="oscuro"] .text-amber-700,
+[data-modo="oscuro"] .text-amber-800 { color: #fcd34d; }
+[data-modo="oscuro"] .text-sky-800 { color: #7dd3fc; }
+[data-modo="oscuro"] .text-green-700,
+[data-modo="oscuro"] .text-emerald-700,
+[data-modo="oscuro"] .text-emerald-800 { color: #6ee7b7; }
+
+/* Palettes whose selected category is almost black would vanish on the dark background. */
+:root[data-modo="oscuro"][data-tema="treinta"],
+:root[data-modo="oscuro"][data-tema="coral"],
+:root[data-modo="oscuro"][data-tema="lima"],
+:root[data-modo="oscuro"][data-tema="oceano-sol"],
+:root[data-modo="oscuro"][data-tema="terracota-oliva"],
+:root[data-modo="oscuro"][data-tema="fucsia-indigo"],
+:root[data-modo="oscuro"][data-tema="bosque-dorado"],
+:root[data-modo="oscuro"][data-tema="rojo-comercial"] {
+  --s-pill: var(--p-oscuro);
+  --s-pill-texto: #0d1117;
+}
+
+/* The three dots */
+.punto { @apply h-5 w-5 rounded-full ring-1 ring-black/10; }
+.punto-cta { background-color: var(--p-cta); }
+.punto-barra { background-color: var(--p-barra); }
+.punto-badge { background-color: var(--p-badge); }
 
 @layer base {
   html { -webkit-tap-highlight-color: transparent; }
   [hidden] { display: none !important; }
+  input, select, textarea, dialog { background-color: var(--s-superficie); color: var(--s-tinta); }
 }
 
 @layer components {
   /* Sidebar link and phone tab; the active one gets aria-current="page" */
-  .nav-link[aria-current="page"] { @apply text-marca-700 bg-marca-50; }
-  .nav-link[aria-current="page"] svg { @apply text-marca-600; }
-  .nav-tab[aria-current="page"] { @apply text-marca-700; }
-  .nav-tab[aria-current="page"] > svg { @apply text-marca-600; }
-  .nav-cta[aria-current="page"] { @apply bg-marca-900 ring-2 ring-marca-500 ring-offset-2; }
+  .nav-link[aria-current="page"] { @apply text-acento bg-acento-suave; }
+  .nav-link[aria-current="page"] svg { @apply text-acento; }
+  .nav-tab[aria-current="page"] { @apply text-acento; }
+  .nav-tab[aria-current="page"] > svg { @apply text-acento; }
+  .nav-cta[aria-current="page"] { @apply ring-2 ring-tinta ring-offset-2 ring-offset-superficie; }
 }
 
 /* A small "pop" for the picture of "¡Venta registrada!"; still for people who ask for less motion. */

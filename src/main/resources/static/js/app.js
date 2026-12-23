@@ -23,6 +23,7 @@ import { abrirCambioPassword } from './cuenta.js';
 import { pintarUsuarios } from './usuarios.js';
 import { pintarVender } from './vender.js';
 import { pintarMas } from './mas.js';
+import { abrirApariencia, iniciarTema } from './tema.js';
 
 /** Role hierarchy (business rule 6): SUPER_USER > ADMIN > USER. */
 const NIVEL_ROL = { USER: 1, ADMIN: 2, SUPER_USER: 3 };
@@ -58,6 +59,7 @@ let ultimaPestana = 'inicio';
 
 // --- start --------------------------------------------------------------------
 
+iniciarTema();
 iniciarReloj();
 window.addEventListener(EVENTO_SESION_EXPIRADA, () => mostrarLogin('Su sesión terminó. Vuelva a entrar.'));
 window.addEventListener('hashchange', alCambiarRuta);
@@ -67,6 +69,8 @@ $('form-login').addEventListener('submit', alEnviarLogin);
 document.querySelectorAll('[data-accion="salir"]').forEach((boton) => boton.addEventListener('click', salir));
 document.querySelectorAll('[data-accion="cuenta"]').forEach((boton) => boton.addEventListener('click',
 	() => abrirCambioPassword(mostrarUsuario)));
+document.querySelectorAll('[data-accion="apariencia"]').forEach((boton) => boton.addEventListener('click',
+	() => abrirApariencia()));
 registrarServiceWorker();
 arrancar();
 
@@ -197,20 +201,20 @@ function pintarMenus() {
 
 	for (const seccion of BARRA_LATERAL.map(buscar).filter(Boolean)) {
 		const enlace = crearEnlace(seccion,
-			'nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100');
+			'nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-tenue hover:bg-superficie-alt');
 		enlace.append(seccion.titulo);
 		lateral.append(enlace);
 	}
 
 	for (const seccion of BARRA_INFERIOR.map(buscar)) {
 		const enlace = crearEnlace(seccion,
-			'nav-tab flex min-h-14 flex-1 flex-col items-center justify-end gap-0.5 pb-1.5 pt-1 text-[11px] font-medium text-slate-500');
+			'nav-tab flex min-h-14 flex-1 flex-col items-center justify-end gap-0.5 pb-1.5 pt-1 text-[11px] font-medium text-tenue');
 		if (seccion.id === 'vender') {
 			// The star of the bar: a raised round button.
 			const icono = enlace.firstElementChild;
-			icono.classList.replace('text-slate-400', 'text-white');
+			icono.classList.replace('text-tenue', 'text-cta-texto');
 			const circulo = document.createElement('span');
-			circulo.className = '-mt-6 flex h-12 w-12 items-center justify-center rounded-full bg-marca-700 shadow-lg ring-4 ring-white';
+			circulo.className = '-mt-6 flex h-12 w-12 items-center justify-center rounded-full bg-cta shadow-lg ring-4 ring-superficie';
 			circulo.append(icono);
 			enlace.append(circulo);
 		}

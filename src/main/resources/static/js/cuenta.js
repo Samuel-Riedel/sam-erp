@@ -10,7 +10,7 @@ import { avisar, el } from './dom.js';
 const MINIMO = 8;
 const MAXIMO = 72; // the most BCrypt can use, same as the server
 
-const CLASE_CAMPO = 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base focus:border-marca-600 focus:outline-none focus:ring-2 focus:ring-marca-600/30';
+const CLASE_CAMPO = 'mt-1 block w-full rounded-lg border border-borde bg-superficie px-3 py-2.5 text-base focus:border-acento focus:outline-none focus:ring-2 focus:ring-acento/30';
 
 /**
  * Opens the "Cambiar contraseña" window.
@@ -25,9 +25,9 @@ export function abrirCambioPassword(alCambiar) {
 		return {
 			control,
 			bloque: el('div', null,
-				el('label', { for: id, class: 'block text-sm font-medium text-slate-700' }, etiqueta),
+				el('label', { for: id, class: 'block text-sm font-medium text-tinta' }, etiqueta),
 				control,
-				ayuda && el('p', 'mt-1 text-xs text-slate-500', ayuda)),
+				ayuda && el('p', 'mt-1 text-xs text-tenue', ayuda)),
 		};
 	};
 	const actual = campo('pw-actual', 'Contraseña actual', 'current-password');
@@ -35,7 +35,7 @@ export function abrirCambioPassword(alCambiar) {
 		`Entre ${MINIMO} y ${MAXIMO} caracteres. Mejor una frase fácil de recordar.`);
 	const repetir = campo('pw-repetir', 'Repita la contraseña nueva', 'new-password');
 
-	const mostrar = el('input', { id: 'pw-mostrar', type: 'checkbox', class: 'h-4 w-4 accent-marca-700' });
+	const mostrar = el('input', { id: 'pw-mostrar', type: 'checkbox', class: 'h-4 w-4 accent-acento' });
 	mostrar.addEventListener('change', () => {
 		for (const c of [actual, nueva, repetir]) {
 			c.control.type = mostrar.checked ? 'text' : 'password';
@@ -48,23 +48,23 @@ export function abrirCambioPassword(alCambiar) {
 		class: 'rounded-lg bg-marca-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-800 disabled:opacity-50',
 	}, 'Cambiar contraseña');
 	const cancelar = el('button', {
-		type: 'button', class: 'rounded-lg px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100',
+		type: 'button', class: 'rounded-lg px-4 py-2.5 text-sm font-medium text-tenue hover:bg-superficie-alt',
 	}, 'Cancelar');
 
 	const formulario = el('form', { class: 'space-y-4 p-5', novalidate: true },
 		el('div', null,
-			el('h2', 'text-lg font-semibold text-slate-900', 'Cambiar contraseña'),
-			el('p', 'text-sm text-slate-500',
+			el('h2', 'text-lg font-semibold text-tinta', 'Cambiar contraseña'),
+			el('p', 'text-sm text-tenue',
 				'Al cambiarla se cierran las sesiones abiertas en otros teléfonos o computadoras.')),
 		actual.bloque,
 		nueva.bloque,
 		repetir.bloque,
-		el('label', 'flex items-center gap-2 text-sm text-slate-700', mostrar, 'Mostrar contraseñas'),
+		el('label', 'flex items-center gap-2 text-sm text-tinta', mostrar, 'Mostrar contraseñas'),
 		error,
 		el('div', 'flex justify-end gap-2', cancelar, guardar));
 
 	const dialogo = el('dialog', {
-		class: 'm-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl bg-white p-0 shadow-xl backdrop:bg-slate-900/50',
+		class: 'm-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl bg-superficie p-0 shadow-xl backdrop:bg-slate-900/50',
 		'aria-label': 'Cambiar contraseña',
 	}, formulario);
 

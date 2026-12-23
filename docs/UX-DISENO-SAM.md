@@ -16,16 +16,19 @@
 
 ## 1. Sistema Visual y Lenguaje
 
-### Paleta y estilo (basado en `src/main/frontend/app.css`)
-- **Marca principal:** Teal profundo `bg-marca-700` (`#0f766e`), hover `bg-marca-800`, acento `marca-500/600` (`#14b8a6` / `#0d9488`), tintes suaves `bg-marca-50` / `ring-marca-100`.
-- **Superficies:** Fondo general limpio `bg-slate-100` (o `bg-slate-50`), tarjetas `bg-white rounded-2xl shadow-sm ring-1 ring-slate-200`, tipografía oscura `text-slate-900` y secundaria `text-slate-500`.
+### Apariencia: paletas y modo claro / oscuro
+En `Más` (móvil) y al pie del menú lateral (PC) se elige entre **17 paletas** y **Claro / Oscuro**. Se guarda en el aparato (`localStorage`: `sam.tema`, `sam.modo`); por defecto `treinta` y claro.
+Paletas: `treinta`, `azul`, `esmeralda`, `caribe`, `indigo`, `coral`, `lima`, `naranja`, `oceano-sol`, `menta-lavanda`, `terracota-oliva`, `fucsia-indigo`, `cielo-limon`, `bosque-dorado`, `uva-turquesa`, `rojo-comercial`, `sam-clasico` (el teal original).
+
+- **Colores:** definidos solo en `src/main/frontend/app.css` (CSS puro con `data-tema` / `data-modo` en `<html>`; sin estilos inline, por la CSP).
+- **En las pantallas se usan roles, no colores fijos:** `bg-fondo`, `bg-superficie`, `bg-superficie-alt`, `border-borde`, `text-tinta`, `text-tenue`, `bg-cta`, `bg-barra`, `bg-pill`, `ring-elegido`, `bg-badge`, `text-acento`, `bg-acento-suave`; `marca-700` para botones sólidos con texto blanco.
 - **Estados semánticos:**
   - Stock normal: `text-marca-800` o `text-slate-900`
   - Stock bajo / para hoy: `bg-amber-50 text-amber-800 ring-amber-200`
   - Agotado / atrasado: `bg-red-50 text-red-700 ring-red-200`
   - WhatsApp: `bg-green-600 text-white` (o botón outline verde con ícono verde)
 - **Tamaños táctiles:** Botones y controles principales de al menos `44px` de alto (`h-11` / `py-2.5`–`py-3`) para usar cómodamente con una sola mano.
-- **Placeholders de foto (`fotos.js`):** Cuando un producto no tiene foto (`imagenVersion === 0`), mostrar un recuadro cuadrado ordenado (`rounded-xl bg-marca-50 text-marca-700`) con iniciales o ícono suave, nunca `null`, para que cuadrículas y listas queden siempre alineadas.
+- **Placeholders de foto (`fotos.js`):** sin foto (`imagenVersion === 0`), recuadro `rounded-xl` con iniciales, nunca `null`; uno de 6 tonos pastel (con versión oscura) según la categoría, o el nombre si no tiene.
 
 ### Vocabulario de tienda (adiós jerga de bodega/contabilidad)
 | Antes en SAM | Nuevo texto estándar |

@@ -6,7 +6,7 @@
 import { api } from './api.js';
 import { avisar, el } from './dom.js';
 
-const CAMPO = 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base focus:border-marca-600 focus:outline-none focus:ring-2 focus:ring-marca-600/30';
+const CAMPO = 'mt-1 block w-full rounded-lg border border-borde bg-superficie px-3 py-2.5 text-base focus:border-acento focus:outline-none focus:ring-2 focus:ring-acento/30';
 
 /**
  * Category filter as a row of pills that scrolls sideways: "Todas", "Casa"...
@@ -23,7 +23,7 @@ export function pastillasCategorias(alCambiar) {
 			const boton = el('button', {
 				type: 'button', 'aria-pressed': String(activa),
 				class: `h-10 shrink-0 rounded-full px-4 text-sm font-medium ${activa
-					? 'bg-marca-700 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'}`,
+					? 'bg-pill text-pill-texto' : 'bg-superficie text-tinta ring-1 ring-borde hover:bg-superficie-alt'}`,
 			}, c.nombre);
 			boton.addEventListener('click', () => {
 				elegida = String(c.id);
@@ -54,11 +54,11 @@ function sugerirLetras(nombre) {
 export function abrirCategorias(alTerminar) {
 	const nombre = el('input', { id: 'cat-nombre', type: 'text', maxlength: 60, autocomplete: 'off', class: CAMPO, placeholder: 'Ej.: Casa' });
 	const letras = el('input', { id: 'cat-letras', type: 'text', maxlength: 3, autocomplete: 'off', class: `${CAMPO} uppercase`, placeholder: 'CAS' });
-	const lista = el('ul', 'divide-y divide-slate-100 rounded-lg ring-1 ring-slate-200');
+	const lista = el('ul', 'divide-y divide-borde rounded-lg ring-1 ring-borde');
 	const error = el('p', { class: 'rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700', role: 'alert' });
 	error.hidden = true;
 	const guardar = el('button', { type: 'submit', class: 'rounded-lg bg-marca-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-800 disabled:opacity-50' }, 'Agregar categoría');
-	const cerrar = el('button', { type: 'button', class: 'rounded-lg px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100' }, 'Cerrar');
+	const cerrar = el('button', { type: 'button', class: 'rounded-lg px-4 py-2.5 text-sm font-medium text-tenue hover:bg-superficie-alt' }, 'Cerrar');
 	let letrasAMano = false;
 	nombre.addEventListener('input', () => {
 		if (!letrasAMano) {
@@ -68,16 +68,16 @@ export function abrirCategorias(alTerminar) {
 	letras.addEventListener('input', () => { letrasAMano = letras.value !== ''; });
 
 	const campo = (id, texto, control) => el('div', null,
-		el('label', { for: id, class: 'block text-sm font-medium text-slate-700' }, texto), control);
+		el('label', { for: id, class: 'block text-sm font-medium text-tinta' }, texto), control);
 	const formulario = el('form', { class: 'space-y-4 p-5', novalidate: true },
-		el('h2', 'text-lg font-semibold text-slate-900', 'Categorías'),
+		el('h2', 'text-lg font-semibold text-tinta', 'Categorías'),
 		lista,
 		campo('cat-nombre', 'Nombre', nombre),
 		campo('cat-letras', 'Letras del código (3)', letras),
 		error,
 		el('div', 'flex justify-end gap-2', cerrar, guardar));
 	const dialogo = el('dialog', {
-		class: 'm-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl bg-white p-0 shadow-xl backdrop:bg-slate-900/50',
+		class: 'm-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl bg-superficie p-0 shadow-xl backdrop:bg-slate-900/50',
 		'aria-label': 'Categorías',
 	}, formulario);
 
@@ -89,10 +89,10 @@ export function abrirCategorias(alTerminar) {
 		try {
 			const categorias = await api('/api/categorias');
 			lista.replaceChildren(...(categorias.length === 0
-				? [el('li', 'px-3 py-2 text-sm text-slate-500', 'Todavía no hay categorías.')]
+				? [el('li', 'px-3 py-2 text-sm text-tenue', 'Todavía no hay categorías.')]
 				: categorias.map((c) => el('li', 'flex justify-between gap-3 px-3 py-2 text-sm',
-					el('span', 'text-slate-900', c.nombre),
-					el('span', 'text-slate-500', `${c.prefijo}-0001…`)))));
+					el('span', 'text-tinta', c.nombre),
+					el('span', 'text-tenue', `${c.prefijo}-0001…`)))));
 		} catch (e) {
 			fallo(e.message);
 		}

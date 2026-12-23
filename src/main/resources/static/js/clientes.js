@@ -27,7 +27,7 @@ const TIPOS = {
 	MAYORISTA: 'Mayorista',
 };
 
-const CLASE_CAMPO = 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base focus:border-marca-600 focus:outline-none focus:ring-2 focus:ring-marca-600/30';
+const CLASE_CAMPO = 'mt-1 block w-full rounded-lg border border-borde bg-superficie px-3 py-2.5 text-base focus:border-acento focus:outline-none focus:ring-2 focus:ring-acento/30';
 
 /**
  * @param {HTMLElement} contenedor
@@ -41,17 +41,17 @@ export function pintarClientes(contenedor, actual) {
 		'aria-label': 'Buscar cliente',
 		class: `${CLASE_CAMPO} mt-0 sm:max-w-sm`,
 	});
-	const inactivos = el('input', { type: 'checkbox', class: 'h-4 w-4 accent-marca-700' });
+	const inactivos = el('input', { type: 'checkbox', class: 'h-4 w-4 accent-acento' });
 	const nuevo = el('button', {
 		type: 'button',
 		class: 'rounded-lg bg-marca-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-800',
 	}, '+ Nuevo cliente');
-	const lista = el('div', 'mt-4', el('p', 'text-sm text-slate-500', 'Cargando…'));
+	const lista = el('div', 'mt-4', el('p', 'text-sm text-tenue', 'Cargando…'));
 
 	contenedor.append(
 		el('div', 'flex flex-col gap-3 sm:flex-row sm:items-center',
 			buscador,
-			el('label', 'inline-flex items-center gap-2 text-sm text-slate-700', inactivos, 'Incluir inactivos'),
+			el('label', 'inline-flex items-center gap-2 text-sm text-tinta', inactivos, 'Incluir inactivos'),
 			el('div', 'sm:ml-auto', nuevo)),
 		lista);
 
@@ -91,19 +91,19 @@ export function pintarClientes(contenedor, actual) {
 
 function pintarLista(lista, clientes, recargar, buscando, puedeBorrar) {
 	if (clientes.length === 0) {
-		lista.replaceChildren(el('p', 'rounded-xl bg-white px-4 py-6 text-center text-sm text-slate-500 ring-1 ring-slate-200',
+		lista.replaceChildren(el('p', 'rounded-xl bg-superficie px-4 py-6 text-center text-sm text-tenue ring-1 ring-borde',
 			buscando ? 'Ningún cliente coincide con la búsqueda.' : 'Todavía no hay clientes registrados.'));
 		return;
 	}
 	lista.replaceChildren(
-		el('p', 'mb-3 text-sm text-slate-500', clientes.length === 1 ? '1 cliente' : `${clientes.length} clientes`),
+		el('p', 'mb-3 text-sm text-tenue', clientes.length === 1 ? '1 cliente' : `${clientes.length} clientes`),
 		el('ul', 'grid gap-3 lg:grid-cols-2', ...clientes.map((c) => tarjetaCliente(c, recargar, puedeBorrar))));
 }
 
 function tarjetaCliente(c, recargar, puedeBorrar) {
 	const editar = el('button', {
 		type: 'button',
-		class: 'rounded-lg px-3 py-1.5 text-sm font-medium text-marca-700 ring-1 ring-marca-600 hover:bg-marca-50',
+		class: 'rounded-lg px-3 py-1.5 text-sm font-medium text-acento ring-1 ring-acento hover:bg-acento-suave',
 	}, 'Editar');
 	editar.addEventListener('click', () => abrirFormulario(c, recargar, puedeBorrar));
 	const compras = el('button', {
@@ -112,35 +112,35 @@ function tarjetaCliente(c, recargar, puedeBorrar) {
 	}, 'Compras');
 	compras.addEventListener('click', () => abrirHistorialCliente(c));
 
-	return el('li', `rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 ${c.activo ? '' : 'opacity-70'}`,
+	return el('li', `rounded-2xl bg-superficie p-4 shadow-sm ring-1 ring-borde ${c.activo ? '' : 'opacity-70'}`,
 		el('div', 'flex items-start justify-between gap-3',
 			el('div', 'min-w-0',
-				el('p', 'font-semibold text-slate-900', c.nombre),
-				el('p', 'mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500',
-					el('span', 'font-medium text-slate-700', c.codigoCliente),
-					el('span', 'rounded-full bg-slate-100 px-2 py-0.5 text-slate-700', TIPOS[c.tipoCliente] ?? c.tipoCliente),
+				el('p', 'font-semibold text-tinta', c.nombre),
+				el('p', 'mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-tenue',
+					el('span', 'font-medium text-tinta', c.codigoCliente),
+					el('span', 'rounded-full bg-superficie-alt px-2 py-0.5 text-tinta', TIPOS[c.tipoCliente] ?? c.tipoCliente),
 					!c.activo && el('span', 'rounded-full bg-red-50 px-2 py-0.5 text-red-700 ring-1 ring-red-200', 'Inactivo'))),
 			el('div', 'flex shrink-0 gap-2', compras, editar)),
 		el('dl', 'mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm',
-			el('dt', 'text-slate-500', 'Recompra'),
-			el('dd', 'text-slate-900', `cada ${c.frecuenciaRecompraDias} ${c.frecuenciaRecompraDias === 1 ? 'día' : 'días'}`),
-			el('dt', 'text-slate-500', 'Teléfono'),
-			el('dd', null, c.telefono ? contactoTelefono(c) : el('span', 'text-slate-400', '—')),
-			c.direccion && el('dt', 'text-slate-500', 'Dirección'),
-			c.direccion && el('dd', 'text-slate-700', c.direccion),
-			c.notas && el('dt', 'text-slate-500', 'Notas'),
-			c.notas && el('dd', 'whitespace-pre-line text-slate-700', c.notas)),
-		el('p', 'mt-2 text-xs text-slate-400', `Registrado el ${fechaCorta(c.creadoEn.slice(0, 10))}`));
+			el('dt', 'text-tenue', 'Recompra'),
+			el('dd', 'text-tinta', `cada ${c.frecuenciaRecompraDias} ${c.frecuenciaRecompraDias === 1 ? 'día' : 'días'}`),
+			el('dt', 'text-tenue', 'Teléfono'),
+			el('dd', null, c.telefono ? contactoTelefono(c) : el('span', 'text-tenue', '—')),
+			c.direccion && el('dt', 'text-tenue', 'Dirección'),
+			c.direccion && el('dd', 'text-tinta', c.direccion),
+			c.notas && el('dt', 'text-tenue', 'Notas'),
+			c.notas && el('dd', 'whitespace-pre-line text-tinta', c.notas)),
+		el('p', 'mt-2 text-xs text-tenue', `Registrado el ${fechaCorta(c.creadoEn.slice(0, 10))}`));
 }
 
 /** Phone (tap to call) and a WhatsApp link: WhatsApp Web on a computer, the app on a phone. */
 function contactoTelefono(c) {
 	const numero = numeroInternacional(c.telefono);
 	if (!numero) {
-		return el('span', 'text-slate-700', c.telefono);
+		return el('span', 'text-tinta', c.telefono);
 	}
 	return el('span', 'flex flex-wrap items-center gap-x-3 gap-y-1',
-		el('a', { href: `tel:+${numero}`, class: 'text-marca-700 hover:underline' }, c.telefono),
+		el('a', { href: `tel:+${numero}`, class: 'text-acento hover:underline' }, c.telefono),
 		el('a', {
 			href: enlaceWhatsApp(numero, `Hola ${c.nombre}, ¿cómo está?`),
 			target: PESTANA_WHATSAPP,
@@ -158,10 +158,10 @@ function contactoTelefono(c) {
 function abrirFormulario(cliente, alTerminar, puedeBorrar) {
 	const editando = Boolean(cliente);
 	const campo = (id, etiqueta, control, ayuda) => el('div', null,
-		el('label', { for: id, class: 'block text-sm font-medium text-slate-700' }, ...etiqueta),
+		el('label', { for: id, class: 'block text-sm font-medium text-tinta' }, ...etiqueta),
 		control,
-		ayuda && el('p', 'mt-1 text-xs text-slate-500', ayuda));
-	const opcional = () => el('span', 'font-normal text-slate-400', ' (opcional)');
+		ayuda && el('p', 'mt-1 text-xs text-tenue', ayuda));
+	const opcional = () => el('span', 'font-normal text-tenue', ' (opcional)');
 
 	const nombre = el('input', { id: 'cli-nombre', type: 'text', maxlength: 150, required: true, autocomplete: 'off', class: CLASE_CAMPO });
 	// Phone = country (Honduras by default) + local number; stored as "+504 9876-5432".
@@ -174,7 +174,7 @@ function abrirFormulario(cliente, alTerminar, puedeBorrar) {
 		'aria-label': 'Código del país', placeholder: '+971', class: `${CLASE_SIN_ANCHO} w-20`, hidden: true,
 	});
 	const telefono = el('input', { id: 'cli-telefono', type: 'tel', maxlength: 25, autocomplete: 'off', class: `${CLASE_SIN_ANCHO} min-w-0 flex-1`, placeholder: '9876-5432' });
-	const ayudaTelefono = el('p', 'mt-1 text-xs text-slate-500');
+	const ayudaTelefono = el('p', 'mt-1 text-xs text-tenue');
 	const actualizarPais = () => {
 		const otro = pais.value === OTRO_PAIS;
 		prefijoOtro.hidden = !otro;
@@ -189,7 +189,7 @@ function abrirFormulario(cliente, alTerminar, puedeBorrar) {
 	const frecuencia = el('input', { id: 'cli-frecuencia', type: 'number', inputmode: 'numeric', min: 1, max: 365, step: 1, required: true, class: CLASE_CAMPO });
 	const direccion = el('input', { id: 'cli-direccion', type: 'text', maxlength: 255, autocomplete: 'off', class: CLASE_CAMPO });
 	const notas = el('textarea', { id: 'cli-notas', rows: 3, maxlength: 2000, class: CLASE_CAMPO });
-	const activo = el('input', { id: 'cli-activo', type: 'checkbox', class: 'h-4 w-4 accent-marca-700' });
+	const activo = el('input', { id: 'cli-activo', type: 'checkbox', class: 'h-4 w-4 accent-acento' });
 
 	nombre.value = cliente?.nombre ?? '';
 	const guardadoTel = separarTelefono(cliente?.telefono);
@@ -213,7 +213,7 @@ function abrirFormulario(cliente, alTerminar, puedeBorrar) {
 		class: 'rounded-lg bg-marca-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-800 disabled:opacity-50',
 	}, editando ? 'Guardar cambios' : 'Registrar cliente');
 	const cancelar = el('button', {
-		type: 'button', class: 'rounded-lg px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100',
+		type: 'button', class: 'rounded-lg px-4 py-2.5 text-sm font-medium text-tenue hover:bg-superficie-alt',
 	}, 'Cancelar');
 	const borrar = editando && puedeBorrar && el('button', {
 		type: 'button', class: 'mr-auto rounded-lg px-3 py-2.5 text-sm font-medium text-red-700 hover:bg-red-50',
@@ -221,13 +221,13 @@ function abrirFormulario(cliente, alTerminar, puedeBorrar) {
 
 	const formulario = el('form', { class: 'space-y-4 p-5', novalidate: true },
 		el('div', null,
-			el('h2', 'text-lg font-semibold text-slate-900', editando ? 'Editar cliente' : 'Nuevo cliente'),
+			el('h2', 'text-lg font-semibold text-tinta', editando ? 'Editar cliente' : 'Nuevo cliente'),
 			editando
-				? el('p', 'text-sm text-slate-500', `${cliente.codigoCliente} · el código no cambia`)
-				: el('p', 'text-sm text-slate-500', 'El código CLI se asigna al guardar.')),
+				? el('p', 'text-sm text-tenue', `${cliente.codigoCliente} · el código no cambia`)
+				: el('p', 'text-sm text-tenue', 'El código CLI se asigna al guardar.')),
 		campo('cli-nombre', ['Nombre'], nombre),
 		el('div', null,
-			el('label', { for: 'cli-telefono', class: 'block text-sm font-medium text-slate-700' }, 'Teléfono', opcional()),
+			el('label', { for: 'cli-telefono', class: 'block text-sm font-medium text-tinta' }, 'Teléfono', opcional()),
 			el('div', 'flex gap-2', pais, prefijoOtro, telefono),
 			ayudaTelefono),
 		campo('cli-tipo', ['Tipo de cliente'], tipo),
@@ -236,15 +236,15 @@ function abrirFormulario(cliente, alTerminar, puedeBorrar) {
 				: 'Cada cuántos días suele volver a comprar. Normalmente 30.'),
 		campo('cli-direccion', ['Dirección', opcional()], direccion),
 		campo('cli-notas', ['Notas', opcional()], notas),
-		editando && el('label', 'flex items-start gap-2 text-sm text-slate-700', activo,
+		editando && el('label', 'flex items-start gap-2 text-sm text-tinta', activo,
 			el('span', null, 'Cliente activo',
-				el('span', 'block text-xs text-slate-500',
+				el('span', 'block text-xs text-tenue',
 					'Si lo desactiva, deja de salir en la lista y en "Clientes por contactar". Su historial se conserva.'))),
 		error,
 		el('div', 'flex justify-end gap-2', borrar, cancelar, guardar));
 
 	const dialogo = el('dialog', {
-		class: 'm-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl bg-white p-0 shadow-xl backdrop:bg-slate-900/50',
+		class: 'm-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl bg-superficie p-0 shadow-xl backdrop:bg-slate-900/50',
 		'aria-label': editando ? `Editar ${cliente.nombre}` : 'Nuevo cliente',
 	}, formulario);
 

@@ -38,31 +38,31 @@ export function abrirHistorialCliente(cliente) {
 	let pagina = 0;
 	let total = 0;
 
-	const resumen = el('p', 'text-sm text-slate-600');
+	const resumen = el('p', 'text-sm text-tenue');
 	const lista = el('ol', 'space-y-3');
-	const estado = el('p', { class: 'py-6 text-center text-sm text-slate-500', 'aria-live': 'polite' }, 'Cargando compras…');
+	const estado = el('p', { class: 'py-6 text-center text-sm text-tenue', 'aria-live': 'polite' }, 'Cargando compras…');
 	const verMas = el('button', {
 		type: 'button',
-		class: 'mx-auto block rounded-lg px-4 py-2.5 text-sm font-medium text-marca-700 ring-1 ring-marca-600 hover:bg-marca-50 disabled:opacity-50',
+		class: 'mx-auto block rounded-lg px-4 py-2.5 text-sm font-medium text-acento ring-1 ring-acento hover:bg-acento-suave disabled:opacity-50',
 	}, 'Ver compras más antiguas');
 	verMas.hidden = true;
 	const cerrar = el('button', {
 		type: 'button', 'aria-label': 'Cerrar',
-		class: 'rounded-lg px-3 py-1.5 text-xl leading-none text-slate-500 hover:bg-slate-100',
+		class: 'rounded-lg px-3 py-1.5 text-xl leading-none text-tenue hover:bg-superficie-alt',
 	}, '×');
 
 	const dialogo = el('dialog', {
-		class: 'm-0 h-dvh max-h-dvh w-full max-w-none bg-white p-0 backdrop:bg-slate-900/50 sm:m-auto sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:max-w-2xl sm:rounded-2xl sm:shadow-xl',
+		class: 'm-0 h-dvh max-h-dvh w-full max-w-none bg-superficie p-0 backdrop:bg-slate-900/50 sm:m-auto sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:max-w-2xl sm:rounded-2xl sm:shadow-xl',
 		'aria-label': `Compras de ${cliente.nombre}`,
 	}, el('div', 'flex h-full max-h-[inherit] flex-col',
-		el('div', 'flex items-start justify-between gap-3 border-b border-slate-200 p-4',
+		el('div', 'flex items-start justify-between gap-3 border-b border-borde p-4',
 			el('div', 'min-w-0',
-				el('h2', 'text-lg font-semibold text-slate-900', `Compras de ${cliente.nombre}`),
-				el('p', 'text-xs text-slate-500', cliente.codigoCliente,
+				el('h2', 'text-lg font-semibold text-tinta', `Compras de ${cliente.nombre}`),
+				el('p', 'text-xs text-tenue', cliente.codigoCliente,
 					` · recompra cada ${cliente.frecuenciaRecompraDias} ${cliente.frecuenciaRecompraDias === 1 ? 'día' : 'días'}`),
 				resumen),
 			cerrar),
-		el('div', 'min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4', lista, estado, verMas)));
+		el('div', 'min-h-0 flex-1 space-y-3 overflow-y-auto bg-superficie-alt p-4', lista, estado, verMas)));
 
 	function pintar() {
 		const grupos = agruparCompras(movimientos);
@@ -115,24 +115,24 @@ function tarjetaCompra(grupo) {
 	const quien = grupo.lineas[0].registradoPorNombre;
 	const recompra = grupo.lineas.find((m) => m.fechaProximaRecompra)?.fechaProximaRecompra;
 
-	return el('li', 'rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200',
+	return el('li', 'rounded-2xl bg-superficie p-4 shadow-sm ring-1 ring-borde',
 		el('div', 'flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1',
-			el('p', 'font-semibold text-slate-900', fechaHora(grupo.fechaMovimiento)),
-			el('p', 'text-xs text-slate-500', `Registró: ${quien}`)),
-		el('ul', 'mt-2 divide-y divide-slate-100',
+			el('p', 'font-semibold text-tinta', fechaHora(grupo.fechaMovimiento)),
+			el('p', 'text-xs text-tenue', `Registró: ${quien}`)),
+		el('ul', 'mt-2 divide-y divide-borde',
 			...grupo.lineas.map((m) => {
 				const esDevolucion = m.tipoMovimiento === 'ENTRADA';
 				return el('li', 'flex items-baseline justify-between gap-3 py-1.5 text-sm',
 					el('span', 'min-w-0',
-						el('span', 'text-slate-900', m.producto),
-						el('span', 'whitespace-nowrap text-xs text-slate-500', ` · ${m.codigoSku}`),
+						el('span', 'text-tinta', m.producto),
+						el('span', 'whitespace-nowrap text-xs text-tenue', ` · ${m.codigoSku}`),
 						esDevolucion && el('span', 'ml-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-800 ring-1 ring-emerald-200', 'Entrada')),
-					el('span', `shrink-0 font-semibold ${esDevolucion ? 'text-emerald-700' : 'text-slate-900'}`,
+					el('span', `shrink-0 font-semibold ${esDevolucion ? 'text-emerald-700' : 'text-tinta'}`,
 						`${esDevolucion ? '+' : '×'} ${m.cantidad}`));
 			})),
-		el('p', 'mt-2 text-xs text-slate-500',
+		el('p', 'mt-2 text-xs text-tenue',
 			grupo.lineas.length > 1 ? `${grupo.lineas.length} productos · ${unidades} unidades` : null,
 			grupo.lineas.length > 1 && recompra ? ' · ' : null,
 			recompra ? `próxima recompra: ${fechaCorta(recompra)}` : null),
-		motivos.length > 0 && el('p', 'mt-1 text-xs text-slate-600', `Nota: ${motivos.join(' / ')}`));
+		motivos.length > 0 && el('p', 'mt-1 text-xs text-tenue', `Nota: ${motivos.join(' / ')}`));
 }

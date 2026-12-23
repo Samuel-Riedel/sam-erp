@@ -63,19 +63,19 @@ export function abrirPedido(alTerminar) {
 
 	const buscador = el('input', {
 		type: 'search', autocomplete: 'off', 'aria-label': 'Buscar producto', placeholder: 'Buscar producto...',
-		class: 'block h-11 w-full rounded-full border border-slate-300 bg-white px-4 text-base focus:border-marca-600 focus:outline-none focus:ring-2 focus:ring-marca-600/30',
+		class: 'block h-11 w-full rounded-full border border-borde bg-superficie px-4 text-base focus:border-acento focus:outline-none focus:ring-2 focus:ring-acento/30',
 	});
-	const verElegidos = el('input', { type: 'checkbox', class: 'h-4 w-4 accent-marca-700' });
+	const verElegidos = el('input', { type: 'checkbox', class: 'h-4 w-4 accent-acento' });
 	const etiquetaElegidos = el('span', null, 'Ver solo los elegidos');
 	const lista = el('ul', 'space-y-2');
 	const motivo = el('input', {
 		type: 'text', maxlength: 255, 'aria-label': 'Nota (opcional)', placeholder: 'Ej.: Compra a proveedor',
-		class: 'block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-marca-600 focus:outline-none focus:ring-2 focus:ring-marca-600/30',
+		class: 'block w-full rounded-lg border border-borde bg-superficie px-3 py-2 text-sm focus:border-acento focus:outline-none focus:ring-2 focus:ring-acento/30',
 	});
-	const resumen = el('p', { class: 'text-sm text-slate-700', 'aria-live': 'polite' });
+	const resumen = el('p', { class: 'text-sm text-tinta', 'aria-live': 'polite' });
 	const error = el('p', { class: 'rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700', role: 'alert', hidden: true });
 	const vaciar = el('button', {
-		type: 'button', class: 'min-h-12 rounded-xl px-4 text-sm font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-40',
+		type: 'button', class: 'min-h-12 rounded-xl px-4 text-sm font-medium text-tenue hover:bg-superficie-alt disabled:opacity-40',
 	}, 'Vaciar');
 	const guardar = el('button', {
 		type: 'button',
@@ -83,24 +83,24 @@ export function abrirPedido(alTerminar) {
 	});
 	const cerrar = el('button', {
 		type: 'button', 'aria-label': 'Cerrar',
-		class: 'h-10 w-10 shrink-0 rounded-lg text-xl leading-none text-slate-500 hover:bg-slate-100',
+		class: 'h-10 w-10 shrink-0 rounded-lg text-xl leading-none text-tenue hover:bg-superficie-alt',
 	}, '×');
 
 	const categoria = pastillasCategorias(() => pintarLista());
 
 	const dialogo = el('dialog', {
-		class: 'm-0 h-dvh max-h-dvh w-full max-w-none bg-slate-100 p-0 backdrop:bg-slate-900/50 sm:m-auto sm:h-[calc(100dvh-2rem)] sm:max-w-2xl sm:rounded-2xl sm:shadow-xl',
+		class: 'm-0 h-dvh max-h-dvh w-full max-w-none bg-superficie-alt p-0 backdrop:bg-slate-900/50 sm:m-auto sm:h-[calc(100dvh-2rem)] sm:max-w-2xl sm:rounded-2xl sm:shadow-xl',
 		'aria-label': 'Recibir stock',
 	}, el('div', 'flex h-full flex-col',
-		el('div', 'space-y-2 border-b border-slate-200 bg-white p-4 pb-3',
+		el('div', 'space-y-2 border-b border-borde bg-superficie p-4 pb-3',
 			el('div', 'flex items-center justify-between gap-3',
-				el('h2', 'text-lg font-semibold text-slate-900', 'Recibir stock'),
+				el('h2', 'text-lg font-semibold text-tinta', 'Recibir stock'),
 				cerrar),
 			buscador,
 			categoria.nodo,
-			el('label', 'inline-flex items-center gap-2 text-xs text-slate-500', verElegidos, etiquetaElegidos)),
+			el('label', 'inline-flex items-center gap-2 text-xs text-tenue', verElegidos, etiquetaElegidos)),
 		el('div', 'min-h-0 flex-1 overflow-y-auto p-3', lista),
-		el('div', 'space-y-2 border-t border-slate-200 bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]',
+		el('div', 'space-y-2 border-t border-borde bg-superficie p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]',
 			notaPlegable(motivo),
 			resumen,
 			error,
@@ -125,21 +125,21 @@ export function abrirPedido(alTerminar) {
 	function fila(p) {
 		const boton = (signo, etiqueta) => el('button', {
 			type: 'button', 'aria-label': `${etiqueta} una unidad de ${p.nombre}`,
-			class: 'h-10 w-10 shrink-0 rounded-lg text-xl font-semibold text-marca-700 hover:bg-marca-50 disabled:opacity-30',
+			class: 'h-10 w-10 shrink-0 rounded-lg text-xl font-semibold text-acento hover:bg-acento-suave disabled:opacity-30',
 		}, signo);
 		const menos = boton('−', 'Quitar');
 		const mas = boton('+', 'Añadir');
 		const campo = el('input', {
 			type: 'text', inputmode: 'numeric', placeholder: '0', 'aria-label': `Cantidad de ${p.nombre}`,
-			class: 'h-10 w-14 rounded-lg bg-transparent text-center text-base font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-marca-600/40',
+			class: 'h-10 w-14 rounded-lg bg-transparent text-center text-base font-semibold focus:bg-superficie focus:outline-none focus:ring-2 focus:ring-acento/40',
 		});
 		const stock = el('span', null);
 		const nodo = el('li', null,
 			miniatura(p),
 			el('div', 'min-w-0 flex-1 basis-24',
-				el('p', 'break-words text-sm font-semibold text-slate-900', p.nombre),
-				el('p', 'text-xs text-slate-500', p.presentacion ? `${p.presentacion} · ` : '', stock)),
-			el('div', 'ml-auto flex items-center rounded-lg bg-white ring-1 ring-slate-200', menos, campo, mas));
+				el('p', 'break-words text-sm font-semibold text-tinta', p.nombre),
+				el('p', 'text-xs text-tenue', p.presentacion ? `${p.presentacion} · ` : '', stock)),
+			el('div', 'ml-auto flex items-center rounded-lg bg-superficie ring-1 ring-borde', menos, campo, mas));
 
 		function actualizar() {
 			const n = cantidadDe(p.id);
@@ -147,10 +147,10 @@ export function abrirPedido(alTerminar) {
 				campo.value = n > 0 ? String(n) : '';
 			}
 			stock.textContent = n > 0 ? `Stock ${p.stockActual} → ${p.stockActual + n}` : `Stock ${p.stockActual}`;
-			stock.className = n > 0 ? 'font-semibold text-marca-800' : '';
+			stock.className = n > 0 ? 'font-semibold text-acento' : '';
 			menos.disabled = n === 0;
 			mas.disabled = n >= MAXIMO_CANTIDAD;
-			nodo.className = `flex flex-wrap items-center gap-3 rounded-2xl p-3 ${n > 0 ? 'bg-marca-50 ring-2 ring-marca-600' : 'bg-white ring-1 ring-slate-200'}`;
+			nodo.className = `flex flex-wrap items-center gap-3 rounded-2xl p-3 ${n > 0 ? 'bg-acento-suave ring-2 ring-acento' : 'bg-superficie ring-1 ring-borde'}`;
 		}
 
 		mas.addEventListener('click', () => fijar(p.id, cantidadDe(p.id) + 1));
@@ -183,7 +183,7 @@ export function abrirPedido(alTerminar) {
 			} else if (soloElegidos && cantidades.size === 0) {
 				texto = 'Todavía no ha elegido ningún producto.';
 			}
-			lista.replaceChildren(el('li', 'py-8 text-center text-sm text-slate-500', texto));
+			lista.replaceChildren(el('li', 'py-8 text-center text-sm text-tenue', texto));
 			return;
 		}
 		lista.replaceChildren(...visibles.map((p) => {
@@ -269,7 +269,7 @@ export function abrirPedido(alTerminar) {
 	});
 
 	document.body.append(dialogo);
-	lista.replaceChildren(el('li', 'py-8 text-center text-sm text-slate-500', 'Cargando productos…'));
+	lista.replaceChildren(el('li', 'py-8 text-center text-sm text-tenue', 'Cargando productos…'));
 	actualizarPie();
 	dialogo.showModal();
 	cargarProductos().catch((e) => {

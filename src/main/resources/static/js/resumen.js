@@ -8,8 +8,8 @@ import { api } from './api.js';
 import { el } from './dom.js';
 import { hoyHonduras, sumarDias } from './honduras.js';
 
-const CLASE_FECHA = 'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base focus:border-marca-600 focus:outline-none focus:ring-2 focus:ring-marca-600/30';
-const CLASE_ATAJO = 'rounded-lg bg-white px-3 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50';
+const CLASE_FECHA = 'mt-1 w-full rounded-lg border border-borde bg-superficie px-3 py-2.5 text-base focus:border-acento focus:outline-none focus:ring-2 focus:ring-acento/30';
+const CLASE_ATAJO = 'rounded-lg bg-superficie px-3 py-2 text-sm font-medium text-tinta ring-1 ring-borde hover:bg-superficie-alt';
 
 export function pintarResumen(contenedor) {
 	const desde = el('input', { type: 'date', class: CLASE_FECHA });
@@ -56,33 +56,33 @@ export function pintarResumen(contenedor) {
 	contenedor.append(
 		el('div', 'flex flex-wrap gap-2', atajo('Este mes', esteMes), atajo('Mes anterior', mesAnterior)),
 		el('div', 'mt-3 grid grid-cols-2 gap-3 sm:max-w-md',
-			el('label', 'text-sm font-medium text-slate-700', 'Desde', desde),
-			el('label', 'text-sm font-medium text-slate-700', 'Hasta', hasta)),
+			el('label', 'text-sm font-medium text-tinta', 'Desde', desde),
+			el('label', 'text-sm font-medium text-tinta', 'Hasta', hasta)),
 		resultado);
 
 	esteMes();
 }
 
 function pintarDatos(datos) {
-	const cifra = (valor, texto) => el('div', 'rounded-2xl bg-white p-4 text-center shadow-sm ring-1 ring-slate-200',
-		el('p', 'text-3xl font-bold text-slate-900', String(valor)),
-		el('p', 'text-sm text-slate-500', texto));
+	const cifra = (valor, texto) => el('div', 'rounded-2xl bg-superficie p-4 text-center shadow-sm ring-1 ring-borde',
+		el('p', 'text-3xl font-bold text-tinta', String(valor)),
+		el('p', 'text-sm text-tenue', texto));
 
 	const cifras = el('div', 'grid grid-cols-2 gap-3 sm:max-w-md',
 		cifra(datos.totalVentas, datos.totalVentas === 1 ? 'venta' : 'ventas'),
 		cifra(datos.clientes.length, datos.clientes.length === 1 ? 'cliente' : 'clientes'));
 
 	if (datos.totalVentas === 0) {
-		return [cifras, el('p', 'mt-3 text-sm text-slate-500', 'No hay ventas en estas fechas.')];
+		return [cifras, el('p', 'mt-3 text-sm text-tenue', 'No hay ventas en estas fechas.')];
 	}
 
 	const fila = (nombre, codigo, ventas) => el('li', 'flex items-baseline justify-between gap-3 px-4 py-3 text-sm',
 		el('span', 'min-w-0',
-			el('span', 'font-medium text-slate-900', nombre),
-			codigo && el('span', 'whitespace-nowrap text-xs text-slate-500', ` · ${codigo}`)),
-		el('span', 'shrink-0 font-semibold text-slate-900', `${ventas} ${ventas === 1 ? 'venta' : 'ventas'}`));
+			el('span', 'font-medium text-tinta', nombre),
+			codigo && el('span', 'whitespace-nowrap text-xs text-tenue', ` · ${codigo}`)),
+		el('span', 'shrink-0 font-semibold text-tinta', `${ventas} ${ventas === 1 ? 'venta' : 'ventas'}`));
 
-	return [cifras, el('ul', 'mt-3 divide-y divide-slate-100 rounded-2xl bg-white shadow-sm ring-1 ring-slate-200',
+	return [cifras, el('ul', 'mt-3 divide-y divide-borde rounded-2xl bg-superficie shadow-sm ring-1 ring-borde',
 		...datos.clientes.map((c) => fila(c.cliente, c.codigoCliente, c.ventas)),
 		datos.ventasSinCliente > 0 && fila('Sin cliente anotado', null, datos.ventasSinCliente))];
 }
