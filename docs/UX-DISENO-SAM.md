@@ -1,0 +1,154 @@
+# SAM — Guía Oficial de Diseño UX/UI (Estilo Treinta)
+
+> **Propósito:** Documento fuente de verdad de UX/UI para **SAM** (inventario, ventas y recompras en Honduras).
+> - **Enfoque Mobile-First:** El diseño móvil aprobado es la **base intocable** del sistema.
+> - **PC / Escritorio (`md:` / `lg:`):** Cada pantalla indica únicamente cómo aprovecha el espacio extra en computadora sin cambiar reglas, textos ni colores del diseño móvil.
+> - **Reglas técnicas inviolables:** Todo debe respetar las 6 Reglas de Oro de `CLAUDE.md` (zona horaria `America/Tegucigalpa`, stock `>= 0`, kardex inmutable, alertas de recompra sin duplicados, códigos `CLI-XXXX` / prefijos de categoría, roles `SUPER_USER > ADMIN > USER`), Vanilla ES Modules, Tailwind CSS v4 (`npm run css`) y **cero `innerHTML`**.
+
+---
+
+## Mockups de Referencia Visual
+
+- **Móvil (aprobado):** [`docs/sam_ux_treinta_mockup_final.jpg`](./sam_ux_treinta_mockup_final.jpg)
+- **PC / Escritorio (aprobado):** [`docs/sam_ux_pc_mockup.jpg`](./sam_ux_pc_mockup.jpg)
+
+---
+
+## 1. Sistema Visual y Lenguaje
+
+### Paleta y estilo (basado en `src/main/frontend/app.css`)
+- **Marca principal:** Teal profundo `bg-marca-700` (`#0f766e`), hover `bg-marca-800`, acento `marca-500/600` (`#14b8a6` / `#0d9488`), tintes suaves `bg-marca-50` / `ring-marca-100`.
+- **Superficies:** Fondo general limpio `bg-slate-100` (o `bg-slate-50`), tarjetas `bg-white rounded-2xl shadow-sm ring-1 ring-slate-200`, tipografía oscura `text-slate-900` y secundaria `text-slate-500`.
+- **Estados semánticos:**
+  - Stock normal: `text-marca-800` o `text-slate-900`
+  - Stock bajo / para hoy: `bg-amber-50 text-amber-800 ring-amber-200`
+  - Agotado / atrasado: `bg-red-50 text-red-700 ring-red-200`
+  - WhatsApp: `bg-green-600 text-white` (o botón outline verde con ícono verde)
+- **Tamaños táctiles:** Botones y controles principales de al menos `44px` de alto (`h-11` / `py-2.5`–`py-3`) para usar cómodamente con una sola mano.
+- **Placeholders de foto (`fotos.js`):** Cuando un producto no tiene foto (`imagenVersion === 0`), mostrar un recuadro cuadrado ordenado (`rounded-xl bg-marca-50 text-marca-700`) con iniciales o ícono suave, nunca `null`, para que cuadrículas y listas queden siempre alineadas.
+
+### Vocabulario de tienda (adiós jerga de bodega/contabilidad)
+| Antes en SAM | Nuevo texto estándar |
+| :--- | :--- |
+| `− Salida` / `− Vender varios` | **Vender** / **Nueva venta** *(dejar «Ajuste / salida manual» solo dentro de la ficha del producto)* |
+| `+ Entrada` / `+ Entrada de varios` | **+ Stock** / **Recibir stock** |
+| `Kardex` | **Historial** *(puede indicar «Kardex» como subtítulo informativo)* |
+| `Motivo (opcional)` | **Nota (opcional)** *(colapsable bajo «+ Agregar nota»)* |
+
+---
+
+## 2. Shell y Navegación
+
+### Base Móvil (intocable)
+- **Barra superior (`header`):** Título de la pantalla + fecha/hora de Honduras discreta + pastilla con el nombre del usuario.
+  - **Botón volver (`←`, solo móvil `md:hidden`):** Pensado especialmente para iPhone (PWA sin botón físico atrás). En `#/mas`, mostrar `←` para volver a la última pestaña visitada (`Inicio`, `Inventario`, `Vender` o `Clientes`); y en cualquier subpantalla de `Más` (*Resumen de ventas*, *Historial*, *Usuarios*), mostrar `←` para volver a `#/mas` (o a `#/inventario` si se abrió *Historial* desde un producto). Así el usuario nunca se siente atrapado.
+- **Barra inferior fija (`#nav-inferior`, 5 pestañas exactas):**
+  1. **Inicio** (`#/inicio`)
+  2. **Inventario** (`#/inventario`)
+  3. **Vender** (`#/vender`) — **botón central protagonista**, círculo/pastilla elevada en `bg-marca-700 text-white` con ícono de carrito/canasta.
+  4. **Clientes** (`#/clientes`)
+  5. **Más** (`#/mas`) — vista menú limpia con accesos a:
+     - *Resumen de ventas* (`#/resumen`)
+     - *Historial de movimientos / Kardex* (`#/kardex`)
+     - *Categorías* (solo `ADMIN` y `SUPER_USER`)
+     - *Usuarios* (solo `ADMIN` y `SUPER_USER`)
+     - *Cambiar contraseña* y *Cerrar sesión*
+
+### Adaptación en PC (`md:` / `lg:`)
+- La barra inferior desaparece (`md:hidden`) y se usa el **menú lateral izquierdo fijo (`#nav-lateral`, `w-60` o `w-64`)**.
+- En PC no es necesario esconder pantallas dentro de `Más`: el sidebar muestra todas las secciones visibles según rol:
+  - Botón destacado arriba del menú: **`+ Nueva venta`** (`#/vender`) en `bg-marca-700 text-white`.
+  - Enlaces principales: *Inicio*, *Inventario*, *Clientes*, *Resumen de ventas*, *Historial*, y *Usuarios* (solo `ADMIN` / `SUPER_USER`).
+  - Pie del sidebar: *Cambiar contraseña* y *Cerrar sesión*.
+- Contenedor principal con ancho máximo cómodo (`max-w-7xl mx-auto`) para evitar tarjetas estiradas en monitores grandes.
+
+---
+
+## 3. Pantalla `Inicio` (`#/inicio`)
+
+### Base Móvil (intocable)
+1. **Encabezado de saludo:** `"Hola, <Nombre>"` + subtítulo `"<Día> · Honduras"` y pastilla de usuario.
+2. **Dos botones grandes de acción inmediata (lado a lado):**
+   - Izquierda (primario teal sólido): **`+ Nueva venta`** → navega a `#/vender`.
+   - Derecha (blanco con borde teal): **`+ Recibir stock`** → abre el flujo visual de entrada de mercadería.
+3. **Franja compacta de pulso del día (2 tarjetas):**
+   - **`Ventas hoy`** (consulta `GET /api/inventario/ventas/resumen?desde=HOY&hasta=HOY`, tocable → `#/resumen`).
+   - **`Stock bajo`** (consulta `GET /api/productos?stockBajo=true`, número en ámbar si `> 0`, tocable → `#/inventario?filtro=bajo`).
+4. **Panel `Clientes por contactar` (recompras pendientes):**
+   - Encabezado con contador en badge.
+   - Cada tarjeta muestra nombre + `(CLI-XXXX)`, badge de urgencia (`Atrasado` rojo / `Hoy` ámbar / `Próximo` celeste), último producto y cantidad.
+   - Botones de acción claros: **`WhatsApp`**, **`Venderle`** (nuevo botón teal sólido que abre `#/vender?cliente={clienteId}&producto={productoId}&cantidad={cantidad}`), más `Llamar` / `Marcar contactado` accesibles sin saturar.
+
+### Adaptación en PC (`md:` / `lg:`)
+- **Fila superior combinada (`lg:grid-cols-4`):** Los 2 botones de acción (`+ Nueva venta`, `+ Recibir stock`) y las 2 tarjetas de pulso (`Ventas hoy`, `Stock bajo`) conviven en una sola franja horizontal equilibrada.
+- **Panel `Clientes por contactar`:** Las tarjetas de clientes se organizan en **cuadrícula de 2 columnas (`lg:grid-cols-2`)** dentro de un contenedor limpio para aprovechar el ancho sin líneas interminables de texto.
+
+---
+
+## 4. Pantalla `Vender` (`#/vender`) — Punto de Venta estilo Treinta
+
+Reemplaza la fricción de elegir entre «salida de 1 producto» o «vender varios». Todo se guarda en una sola transacción atómica mediante `POST /api/inventario/pedidos`.
+
+### Base Móvil (intocable — Flujo en 2 pasos + Confirmación)
+- **Paso 1 — Catálogo visual (`Nueva venta`):**
+  - Arriba: buscador redondeado (`Buscar producto...`) + botón discreto para alternar entre **Cuadrícula** (por defecto) y **Lista**.
+  - Debajo: **pastillas horizontales desplazables de categorías** (`Todas`, `Casa`, `Vehículos`, `Ropa`…), en vez de `<select>`.
+  - **Cuadrícula de 2 columnas:** foto arriba (`aspect-[4/3]` para que quepan más productos en pantalla sin desperdiciar altura), nombre, presentación y stock. **Orden inteligente:** productos con stock disponible primero (orden alfabético) y los `Agotado` (`stockActual === 0`) siempre al final.
+  - **1 toque suma `+1`:** tocar la tarjeta agrega 1 unidad. Si ya está en la canasta, se resalta con borde `ring-2 ring-marca-600`, badge circular teal con el número arriba a la derecha y controles `− [n] +` abajo (tocar el número permite digitar cantidad exacta). Si `stockActual === 0`, tarjeta atenuada con etiqueta `Agotado`.
+  - **Barra flotante fija:** aparece solo con `>= 1` producto elegido: **`Ver canasta · X uds`** a la izquierda y **`Continuar →`** a la derecha. En móvil se ubica sobre la barra inferior y en tablet/PC mediano (`md:`–`lg:`) baja a `md:bottom-4`; el catálogo añade padding inferior amplio (`pb-36 md:pb-24 lg:pb-0`) para que la última fila y sus botones `− [n] +` nunca queden tapados.
+- **Paso 2 — `Confirmar venta` (Canasta):**
+  - Flecha `←` para volver al catálogo conservando lo elegido.
+  - Tarjeta de ítems elegidos (miniatura, nombre, presentación, stepper `− [n] +` y quitar).
+  - Tarjeta **`Cliente (opcional)`** reutilizando `crearSelectorCliente` (búsqueda + `+ Cliente nuevo` inline) con aviso `"Próxima recompra en X días"`.
+  - Enlace discreto **`+ Agregar nota (opcional)`** que despliega el campo `motivo` solo si hace falta.
+  - Botón principal abajo: **`Confirmar venta (X uds)`** + pista sutil `"Listo para compartir por WhatsApp"`.
+- **Paso 3 — Pantalla de éxito (`Venta registrada`):**
+  - Resumen limpio de lo vendido con 3 acciones:
+    1. **`Compartir por WhatsApp`** (arma el detalle de productos/cantidades usando `telefono.js`: abre WhatsApp al número del cliente si tiene teléfono, o permite copiar/abrir WhatsApp para elegir contacto).
+    2. **`Nueva venta`** (limpia y vuelve al Paso 1).
+    3. **`Ir al Inicio`**.
+- **Pre-carga por URL:** `#/vender?cliente={id}&producto={id}&cantidad={n}` preselecciona cliente y suma el producto a la canasta respetando el stock disponible.
+
+### Adaptación en PC (`lg:`) — Pantalla dividida estilo Treinta Web
+- En pantallas `lg:` (`>= 1024px`), **Paso 1 y Paso 2 se muestran simultáneamente en pantalla dividida** (`lg:grid-cols-[1fr_380px]` o `lg:grid-cols-[1fr_400px]`):
+  - **Columna izquierda (Catálogo):** Buscador + toggle Cuadrícula/Lista + pastillas de categorías + cuadrícula de **3 columnas** (`lg:grid-cols-3`, hasta `xl:grid-cols-4`). No se muestra la barra flotante inferior.
+  - **Columna derecha fija (`sticky`, panel de Canasta):** Siempre visible con el título `Canasta`, la lista de productos elegidos con `− [n] +`, el bloque `Cliente (opcional)`, el enlace `+ Agregar nota (opcional)` y el botón grande **`Confirmar venta (X uds)`**. Si está vacía, muestra un estado vacío amable (*"Toca un producto a la izquierda para empezar la venta"*).
+- El **Paso 3 (Venta registrada)** aparece como modal centrado limpio con el botón de **WhatsApp Web** y **Nueva venta**.
+
+---
+
+## 5. Pantalla `Inventario` (`#/inventario`)
+
+### Base Móvil (intocable)
+- **Encabezado:** Título `Inventario` + botón primario **`+ Nuevo`** (solo `ADMIN`/`SUPER_USER`) y botón **`+ Recibir stock`** (abre el modo entrada reutilizando el catálogo visual).
+- **Buscador:** `Buscar producto...`
+- **3 contadores/filtros tocables:** **`Todos (N)`**, **`Bajo (N)`** (ámbar), **`Agotados (N)`** (rojo). *(El filtro `Incluir inactivos` queda discreto solo para `ADMIN`/`SUPER_USER`.)*
+- **Pastillas horizontales de categorías:** `Todas`, `Casa`, `Vehículos`…
+- **Tarjetas limpias (sin 4 botones por fila):**
+  - Izquierda: foto/placeholder cuadrado.
+  - Centro: nombre + `SKU · Presentación` + badge `Stock bajo` / `Agotado` si aplica.
+  - Derecha: **número de stock grande con color semáforo** + **1 solo botón rápido: `+ Stock`**.
+- **Tocar la tarjeta del producto** abre una hoja/modal ordenada con las demás acciones:
+  - `+ Sumar stock`
+  - `Ajuste / salida manual` (para mermas o correcciones)
+  - `Editar producto` (solo `ADMIN`/`SUPER_USER`)
+  - `Ver historial (Kardex)`
+- **Stock inicial en 1 paso (Frontend + Backend):**
+  - Al crear un producto (`+ Nuevo`), ofrecer campo opcional **`Stock inicial`** (`0` por defecto).
+  - En backend (`CrearProductoRequest` + `InventarioService.crearProducto`), si `stockInicial > 0`, dentro de la misma `@Transactional` se crea el producto y se registra automáticamente una `ENTRADA` con motivo `"Stock inicial"` a nombre del usuario autenticado (Regla 3 intacta).
+
+### Adaptación en PC (`md:` / `lg:`)
+- **Barra de herramientas compacta:** Buscador, contadores (`Todos / Bajo / Agotados`) y pastillas de categoría ordenados en máximo 2 filas limpias sin ocupar media pantalla.
+- **Listado optimizado para escritorio:** Tabla limpia (o cuadrícula de 2 columnas con mucha claridad) mostrando foto, producto/SKU, categoría, stock con semáforo y botón `+ Stock`.
+- **Detalle del producto sin perder contexto:** Al hacer clic en una fila/tarjeta, abrir un **panel lateral derecho (*drawer*)** o modal centrado limpio con la ficha del producto y sus acciones (*+ Sumar stock*, *Ajuste manual*, *Editar*, *Ver historial*).
+
+---
+
+## 6. Plan de 4 Entregas para Claude (Móvil + PC juntos en cada entrega)
+
+Cada entrega debe compilar CSS (`npm run css`), pasar `mvn test` y actualizar `CHANGELOG.md` antes de pasar a la siguiente:
+
+1. **Entrega 1 — Navegación y base visual:** Barra inferior móvil (5 pestañas con `Vender` al centro) + vista `Más` + sidebar PC con botón destacado `+ Nueva venta` + vocabulario actualizado + placeholders de foto en `fotos.js` + ruta `#/vender`.
+2. **Entrega 2 — Pantalla `Vender` (Móvil 2 pasos + PC pantalla dividida):** Catálogo visual con pastillas de categorías, cuadrícula/lista, toque `+1`, barra flotante móvil / panel fijo de canasta en PC, confirmación con cliente, pantalla de éxito con WhatsApp y soporte de pre-carga por URL.
+3. **Entrega 3 — Pantalla `Inventario` + `stockInicial`:** Contadores tocables, pastillas de categoría, tarjetas/tabla limpias con `+ Stock`, ficha de producto (modal móvil / drawer o modal PC), modo `+ Recibir stock` visual y soporte backend/frontend de `stockInicial` con tests.
+4. **Entrega 4 — Pantalla `Inicio` renovada:** Accesos rápidos (`+ Nueva venta`, `+ Recibir stock`), tarjetas de pulso (`Ventas hoy`, `Stock bajo`), layout en 2 columnas en PC para `Clientes por contactar` y botón directo **`Venderle`** precargando cliente y producto en `#/vender`.

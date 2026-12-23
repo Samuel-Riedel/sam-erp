@@ -134,5 +134,5 @@ function tarjetaCompra(grupo) {
 			grupo.lineas.length > 1 ? `${grupo.lineas.length} productos · ${unidades} unidades` : null,
 			grupo.lineas.length > 1 && recompra ? ' · ' : null,
 			recompra ? `próxima recompra: ${fechaCorta(recompra)}` : null),
-		motivos.length > 0 && el('p', 'mt-1 text-xs text-slate-600', `Motivo: ${motivos.join(' / ')}`));
+		motivos.length > 0 && el('p', 'mt-1 text-xs text-slate-600', `Nota: ${motivos.join(' / ')}`));
 }

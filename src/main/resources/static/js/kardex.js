@@ -6,7 +6,7 @@
  * deleted; a mistake is fixed with an opposite movement.
  *
  * The filter and page live in the address (#/kardex?producto=3&pagina=2), so
- * the back button and the "Ver kardex" links from Inventario work.
+ * the back button and the "Ver historial" links from Inventario work.
  */
 
 import { api } from './api.js';
@@ -35,7 +35,7 @@ export function pintarKardex(contenedor, parametros) {
 		el('div', 'flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between',
 			filtro,
 			el('p', 'text-xs text-slate-500',
-				'Registro permanente: los movimientos no se editan ni se borran.')),
+				'Kardex · registro permanente: los movimientos no se editan ni se borran.')),
 		resultado);
 
 	cargarProductos(filtro, productoId);
@@ -105,7 +105,7 @@ function tabla(movimientos) {
 			el('thead', 'bg-slate-50 text-xs uppercase tracking-wide text-slate-500',
 				el('tr', null,
 					th('Fecha (Honduras)'), th('Tipo'), th('Producto'), th('Cantidad', 'text-right'),
-					th('Cliente'), th('Registrado por'), th('Motivo'))),
+					th('Cliente'), th('Registrado por'), th('Nota'))),
 			el('tbody', 'divide-y divide-slate-100',
 				...movimientos.map((m) => el('tr', 'align-top',
 					el('td', 'whitespace-nowrap px-3 py-2 text-slate-600', fechaHora(m.fechaMovimiento)),
@@ -175,7 +175,7 @@ function paginacion(productoId, pagina, datos) {
 		b.addEventListener('click', () => irA(productoId, destino));
 		return b;
 	};
-	return el('nav', { class: 'mt-4 flex items-center justify-between gap-2', 'aria-label': 'Páginas del kardex' },
+	return el('nav', { class: 'mt-4 flex items-center justify-between gap-2', 'aria-label': 'Páginas del historial' },
 		boton('← Anterior', pagina - 1, pagina > 1),
 		el('p', 'text-sm text-slate-600',
 			`Página ${pagina} de ${datos.totalPaginas} · ${datos.totalElementos} movimientos`),

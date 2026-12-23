@@ -8,6 +8,9 @@ Fechas y horas de **Honduras**: es cuando quedó hecho el cambio, no cuando se p
 - **Arreglo**: un error corregido.
 
 ## 22/12/2026
+- 17:42 · **Cambio** · Menú nuevo: en el teléfono, cinco botones abajo con «Vender» en el centro y «Más» para lo demás; en la computadora, botón «+ Nueva venta» a la izquierda. *(Pendiente de publicar.)*
+- 17:42 · **Cambio** · Palabras más de tienda: «Vender», «Recibir stock», «Historial» y «Nota». La nota se abre solo si hace falta. *(Pendiente de publicar.)*
+- 17:42 · **Cambio** · Los productos sin foto muestran sus iniciales, para que las listas queden parejas. *(Pendiente de publicar.)*
 - 16:41 · **Nuevo** · Categorías de productos, cada una con sus códigos (CAS-0001, VEH-0001), y filtro por categoría. *(Pendiente de publicar.)*
 - 16:41 · **Nuevo** · Foto opcional en cada producto. *(Pendiente de publicar.)*
 - 16:05 · **Arreglo** · La búsqueda de clientes ya ignora las tildes ("sofia" encuentra a "Sofía").

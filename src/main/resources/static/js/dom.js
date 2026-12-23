@@ -83,3 +83,10 @@ export function confirmar(titulo, texto, textoSi, { peligro = false } = {}) {
 		no.focus();
 	});
 }
+
+/** Folds an optional field away under "+ Agregar nota (opcional)". */
+export function notaPlegable(campo) {
+	return el('details', null,
+		el('summary', 'cursor-pointer py-1 text-sm font-medium text-marca-700', '+ Agregar nota (opcional)'),
+		el('div', 'mt-1', campo));
+}

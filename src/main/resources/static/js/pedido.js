@@ -1,5 +1,5 @@
 /**
- * "Vender varios" / "Entrada de varios": several products in one go (Kike's
+ * "Nueva venta" / "Recibir stock": several products in one go (Kike's
  * request of 2026-12-18). Instead of one window per product, the user searches
  * products, taps "+" once per unit (1, 2, 3...) or types the exact quantity,
  * and saves the whole list with one button.
@@ -10,7 +10,7 @@
  */
 
 import { api } from './api.js';
-import { avisar, confirmar, el } from './dom.js';
+import { avisar, confirmar, el, notaPlegable } from './dom.js';
 import { fechaCorta, hoyHonduras, sumarDias } from './honduras.js';
 import { crearSelectorCliente } from './inventario.js';
 import { filtroCategorias } from './categorias.js';
@@ -77,8 +77,8 @@ export function abrirPedido(tipo, alTerminar) {
 	const etiquetaElegidos = el('span', null, 'Ver solo los elegidos');
 	const lista = el('ul', 'divide-y divide-slate-100');
 	const motivo = el('input', {
-		type: 'text', maxlength: 255, 'aria-label': 'Motivo (opcional)',
-		placeholder: esSalida ? 'Motivo (opcional), ej.: Venta' : 'Motivo (opcional), ej.: Compra a proveedor',
+		type: 'text', maxlength: 255, 'aria-label': 'Nota (opcional)',
+		placeholder: esSalida ? 'Ej.: Venta' : 'Ej.: Compra a proveedor',
 		class: 'block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-marca-600 focus:outline-none focus:ring-2 focus:ring-marca-600/30',
 	});
 	const resumen = el('p', { class: 'text-sm text-slate-700', 'aria-live': 'polite' });
@@ -89,7 +89,7 @@ export function abrirPedido(tipo, alTerminar) {
 	}, 'Vaciar');
 	const guardar = el('button', {
 		type: 'button',
-		class: `rounded-lg px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50 ${esSalida ? 'bg-slate-800 hover:bg-slate-900' : 'bg-marca-700 hover:bg-marca-800'}`,
+		class: `rounded-lg px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50 bg-marca-700 hover:bg-marca-800`,
 	});
 	const cerrar = el('button', {
 		type: 'button', 'aria-label': 'Cerrar',
@@ -103,12 +103,12 @@ export function abrirPedido(tipo, alTerminar) {
 
 	const dialogo = el('dialog', {
 		class: 'm-0 h-dvh max-h-dvh w-full max-w-none bg-white p-0 backdrop:bg-slate-900/50 sm:m-auto sm:h-[calc(100dvh-2rem)] sm:max-w-2xl sm:rounded-2xl sm:shadow-xl',
-		'aria-label': esSalida ? 'Vender varios productos' : 'Entrada de varios productos',
+		'aria-label': esSalida ? 'Nueva venta' : 'Recibir stock',
 	}, el('div', 'flex h-full flex-col',
 		el('div', 'space-y-3 border-b border-slate-200 p-4',
 			el('div', 'flex items-start justify-between gap-3',
 				el('div', null,
-					el('h2', 'text-lg font-semibold text-slate-900', esSalida ? 'Vender varios productos' : 'Entrada de varios productos'),
+					el('h2', 'text-lg font-semibold text-slate-900', esSalida ? 'Nueva venta' : 'Recibir stock'),
 					el('p', 'text-sm text-slate-500', 'Toque «+» una vez por unidad o escriba la cantidad exacta.')),
 				cerrar),
 			selectorCliente?.nodo,
@@ -117,7 +117,7 @@ export function abrirPedido(tipo, alTerminar) {
 			el('label', 'inline-flex items-center gap-2 text-sm text-slate-700', verElegidos, etiquetaElegidos)),
 		el('div', 'min-h-0 flex-1 overflow-y-auto px-4', lista),
 		el('div', 'space-y-2 border-t border-slate-200 bg-slate-50 p-4',
-			motivo,
+			notaPlegable(motivo),
 			resumen,
 			recompra,
 			error,
@@ -152,7 +152,7 @@ export function abrirPedido(tipo, alTerminar) {
 		});
 		const mas = el('button', {
 			type: 'button', 'aria-label': `Añadir una unidad de ${p.nombre}`,
-			class: `h-11 w-11 rounded-lg text-xl font-semibold text-white disabled:opacity-30 ${esSalida ? 'bg-slate-800 hover:bg-slate-900' : 'bg-marca-700 hover:bg-marca-800'}`,
+			class: `h-11 w-11 rounded-lg text-xl font-semibold text-white disabled:opacity-30 bg-marca-700 hover:bg-marca-800`,
 		}, '+');
 		const quitar = el('button', {
 			type: 'button', class: 'text-xs font-medium text-red-700 hover:underline',
@@ -161,11 +161,11 @@ export function abrirPedido(tipo, alTerminar) {
 		const stock = el('span', null);
 		const nodo = el('li', 'flex flex-wrap items-center gap-3 py-3',
 			miniatura(p),
-			el('div', 'min-w-0 flex-1',
+			el('div', 'min-w-0 flex-1 basis-40',
 				el('p', 'font-medium text-slate-900', p.nombre),
 				el('p', 'text-xs text-slate-500', p.codigoSku, p.presentacion ? ` · ${p.presentacion}` : '', ' · ', stock),
 				aviso),
-			el('div', 'flex items-center gap-1.5', quitar, menos, campo, mas));
+			el('div', 'ml-auto flex items-center gap-1.5', quitar, menos, campo, mas));
 
 		function actualizar() {
 			const n = cantidadDe(p.id);
@@ -251,7 +251,7 @@ export function abrirPedido(tipo, alTerminar) {
 
 		etiquetaElegidos.textContent = `Ver solo los elegidos (${lineas.length})`;
 		vaciar.disabled = lineas.length === 0;
-		guardar.textContent = `${esSalida ? 'Vender' : 'Registrar entrada'}${lineas.length > 0 ? ` (${lineas.length})` : ''}`;
+		guardar.textContent = `${esSalida ? 'Confirmar venta' : 'Guardar stock'}${unidades > 0 ? ` (${unidades} ${unidades === 1 ? 'ud' : 'uds'})` : ''}`;
 		guardar.disabled = lineas.length === 0 || faltan.length > 0 || lineas.length > MAXIMO_LINEAS;
 	}
 
@@ -335,7 +335,7 @@ export function abrirPedido(tipo, alTerminar) {
 			const que = `${lineas.length} ${lineas.length === 1 ? 'producto' : 'productos'}, ${unidades} ${unidades === 1 ? 'unidad' : 'unidades'}`;
 			avisar(esSalida
 				? `Venta registrada${cliente ? ` a ${cliente.nombre}` : ''}: ${que}.`
-				: `Entrada registrada: ${que}.`);
+				: `Stock recibido: ${que}.`);
 			alTerminar();
 		} catch (e) {
 			error.textContent = `${e.message} No se guardó nada: corrija y vuelva a intentarlo.`;

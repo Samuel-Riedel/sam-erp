@@ -12,7 +12,7 @@
  */
 
 import { api } from './api.js';
-import { avisar, el } from './dom.js';
+import { avisar, el, notaPlegable } from './dom.js';
 import { fechaCorta, hoyHonduras, sumarDias } from './honduras.js';
 import { abrirPedido } from './pedido.js';
 import { fichaClienteNuevo } from './cliente-nuevo.js';
@@ -46,12 +46,12 @@ export function pintarInventario(contenedor, actual) {
 	}, '+ Nuevo producto');
 	const venderVarios = el('button', {
 		type: 'button',
-		class: 'flex-1 rounded-lg bg-slate-800 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-900 sm:flex-none',
-	}, '− Vender varios');
+		class: 'flex-1 rounded-lg bg-marca-700 px-4 py-3 text-sm font-semibold text-white hover:bg-marca-800 sm:flex-none',
+	}, 'Nueva venta');
 	const entradaVarios = el('button', {
 		type: 'button',
-		class: 'flex-1 rounded-lg bg-marca-700 px-4 py-3 text-sm font-semibold text-white hover:bg-marca-800 sm:flex-none',
-	}, '+ Entrada de varios');
+		class: 'flex-1 rounded-lg bg-white px-4 py-3 text-sm font-semibold text-marca-700 ring-1 ring-marca-600 hover:bg-marca-50 sm:flex-none',
+	}, '+ Recibir stock');
 	const lista = el('div', 'mt-4');
 	const botonCategorias = el('button', {
 		type: 'button',
@@ -134,14 +134,14 @@ function pintarLista(lista, productos, recargar, { gestiona, filtrando }) {
 function tarjetaProducto(p, recargar, gestiona) {
 	const entrada = el('button', {
 		type: 'button',
-		class: 'flex-1 rounded-lg bg-marca-700 px-3 py-2 text-sm font-semibold text-white hover:bg-marca-800 sm:flex-none',
-	}, '+ Entrada');
+		class: 'flex-1 whitespace-nowrap rounded-lg bg-white px-3 py-2 text-sm font-semibold text-marca-700 ring-1 ring-marca-600 hover:bg-marca-50 sm:flex-none',
+	}, '+ Stock');
 	const salida = el('button', {
 		type: 'button',
-		class: 'flex-1 rounded-lg bg-slate-800 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-900 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none',
+		class: 'flex-1 rounded-lg bg-marca-700 px-3 py-2 text-sm font-semibold text-white hover:bg-marca-800 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none',
 		disabled: p.stockActual === 0,
 		title: p.stockActual === 0 ? 'Sin stock' : null,
-	}, '− Salida');
+	}, 'Vender');
 	entrada.addEventListener('click', () => abrirMovimiento(p, 'ENTRADA', recargar));
 	salida.addEventListener('click', () => abrirMovimiento(p, 'SALIDA', recargar));
 	const editar = gestiona && el('button', {
@@ -168,7 +168,7 @@ function tarjetaProducto(p, recargar, gestiona) {
 			// An inactive product cannot move stock (the server refuses it): reactivate it first.
 			p.activo && entrada, p.activo && salida,
 			el('a', { href: `#/kardex?producto=${encodeURIComponent(p.id)}`, class: 'px-2 py-2 text-sm font-medium text-marca-700 hover:underline' },
-				'Ver kardex'),
+				'Ver historial'),
 			editar));
 }
 
@@ -197,7 +197,7 @@ export function validarProducto(datos) {
 
 /**
  * Opens the window to create a product ({@code producto} null) or edit one.
- * Never changes the stock: that only happens with "+ Entrada" / "− Salida".
+ * Never changes the stock: that only happens with "+ Stock" / "Vender".
  */
 function abrirFormularioProducto(producto, alTerminar) {
 	const editando = Boolean(producto);
@@ -287,8 +287,8 @@ function abrirFormularioProducto(producto, alTerminar) {
 		el('div', null,
 			el('h2', 'text-lg font-semibold text-slate-900', editando ? 'Editar producto' : 'Nuevo producto'),
 			el('p', 'text-sm text-slate-500', editando
-				? `${producto.codigoSku} · el código no cambia. Stock actual: ${producto.stockActual} (se cambia con + Entrada / − Salida).`
-				: 'El código se asigna al guardar, según la categoría. Empieza con stock 0: después cargue las existencias con «+ Entrada».')),
+				? `${producto.codigoSku} · el código no cambia. Stock actual: ${producto.stockActual} (se cambia con «+ Stock» o «Vender»).`
+				: 'El código se asigna al guardar, según la categoría. Empieza con stock 0: después cargue las existencias con «+ Stock».')),
 		campo('prd-nombre', ['Nombre'], nombre),
 		campoCategoria,
 		el('div', null,
@@ -300,7 +300,7 @@ function abrirFormularioProducto(producto, alTerminar) {
 		editando && el('label', 'flex items-start gap-2 text-sm text-slate-700', activo,
 			el('span', null, 'Producto activo',
 				el('span', 'block text-xs text-slate-500',
-					'Si lo desactiva, deja de salir en la lista y no se pueden registrar movimientos. Su kardex se conserva.'))),
+					'Si lo desactiva, deja de salir en la lista y no se pueden registrar movimientos. Su historial se conserva.'))),
 		error,
 		el('div', 'flex justify-end gap-2', cancelar, guardar));
 
@@ -356,7 +356,7 @@ function abrirFormularioProducto(producto, alTerminar) {
 			dialogo.close();
 			avisar(editando
 				? `Producto actualizado: ${guardado.nombre} (${guardado.codigoSku}).${avisoFoto}`
-				: `Producto creado: ${guardado.nombre} (${guardado.codigoSku}). Ahora cargue su stock con «+ Entrada».${avisoFoto}`);
+				: `Producto creado: ${guardado.nombre} (${guardado.codigoSku}). Ahora cargue su stock con «+ Stock».${avisoFoto}`);
 			alTerminar();
 		} catch (e) {
 			error.textContent = e.message;
@@ -388,14 +388,15 @@ function abrirMovimiento(producto, tipo, alTerminar) {
 	});
 	const motivo = el('input', {
 		type: 'text', maxlength: 255, id: 'mov-motivo', class: CLASE_CAMPO,
+		'aria-label': 'Nota (opcional)',
 		placeholder: esSalida ? 'Ej.: Venta' : 'Ej.: Compra a proveedor',
 	});
 	const vistaPrevia = el('div', { class: 'rounded-xl bg-slate-50 px-4 py-3 text-sm', 'aria-live': 'polite' });
 	const error = el('p', { class: 'rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700', role: 'alert', hidden: true });
 	const guardar = el('button', {
 		type: 'submit',
-		class: `rounded-lg px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50 ${esSalida ? 'bg-slate-800 hover:bg-slate-900' : 'bg-marca-700 hover:bg-marca-800'}`,
-	}, esSalida ? 'Registrar salida' : 'Registrar entrada');
+		class: `rounded-lg px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50 bg-marca-700 hover:bg-marca-800`,
+	}, esSalida ? 'Confirmar venta' : 'Guardar stock');
 	const cancelar = el('button', {
 		type: 'button', class: 'rounded-lg px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100',
 	}, 'Cancelar');
@@ -404,22 +405,19 @@ function abrirMovimiento(producto, tipo, alTerminar) {
 
 	const formulario = el('form', { class: 'space-y-4 p-5', novalidate: true },
 		el('div', null,
-			el('h2', 'text-lg font-semibold text-slate-900', esSalida ? '− Salida' : '+ Entrada'),
+			el('h2', 'text-lg font-semibold text-slate-900', esSalida ? 'Vender' : 'Recibir stock'),
 			el('p', 'text-sm text-slate-600', producto.nombre, ' ',
 				el('span', 'text-slate-400', `(${producto.codigoSku}${producto.presentacion ? ` · ${producto.presentacion}` : ''})`))),
 		el('div', null, el('label', { for: 'mov-cantidad', class: 'block text-sm font-medium text-slate-700' }, 'Cantidad'), cantidad),
 		selectorCliente?.nodo,
-		el('div', null,
-			el('label', { for: 'mov-motivo', class: 'block text-sm font-medium text-slate-700' },
-				'Motivo ', el('span', 'font-normal text-slate-400', '(opcional)')),
-			motivo),
+		notaPlegable(motivo),
 		vistaPrevia,
 		error,
 		el('div', 'flex justify-end gap-2', cancelar, guardar));
 
 	const dialogo = el('dialog', {
 		class: 'm-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-white p-0 shadow-xl backdrop:bg-slate-900/50',
-		'aria-label': `${esSalida ? 'Salida' : 'Entrada'} de ${producto.nombre}`,
+		'aria-label': `${esSalida ? 'Vender' : 'Recibir stock de'} ${producto.nombre}`,
 	}, formulario);
 
 	function actualizar() {
@@ -474,7 +472,7 @@ function abrirMovimiento(producto, tipo, alTerminar) {
 				},
 			});
 			dialogo.close();
-			avisar(`${esSalida ? 'Salida' : 'Entrada'} registrada: ${movimiento.producto}. Stock: ${movimiento.stockResultante}.`);
+			avisar(`${esSalida ? 'Venta registrada' : 'Stock recibido'}: ${movimiento.producto}. Stock: ${movimiento.stockResultante}.`);
 			alTerminar();
 		} catch (e) {
 			error.textContent = e.message;

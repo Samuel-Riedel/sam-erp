@@ -23,7 +23,9 @@
 }
 
 @layer components {
-  /* Navigation link (sidebar and bottom bar); the active one gets aria-current="page" */
+  /* Sidebar link and phone tab; the active one gets aria-current="page" */
   .nav-link[aria-current="page"] { @apply text-marca-700 bg-marca-50; }
   .nav-link[aria-current="page"] svg { @apply text-marca-600; }
+  .nav-tab[aria-current="page"] { @apply text-marca-700; }
+  .nav-tab[aria-current="page"] > svg { @apply text-marca-600; }
 }

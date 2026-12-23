@@ -9,12 +9,22 @@ import { el } from './dom.js';
 const LADO_MAXIMO = 600;
 const cargadas = new Map(); // "id:version" -> promise of the data URL
 
-/** Small square photo of a product, or null when it has none. */
+/** "Jabón Líquido" -> "JL": what a product without a photo shows. */
+export function iniciales(nombre) {
+	return String(nombre ?? '').split(/\s+/)
+		.map((palabra) => palabra.match(/[\p{L}\p{N}]/u)?.[0] ?? '')
+		.join('').slice(0, 2).toUpperCase();
+}
+
+/** Small square photo of a product; without one, a box with its initials so lists stay aligned. */
 export function miniatura(p) {
 	if (!p.imagenVersion) {
-		return null;
+		return el('span', {
+			class: 'flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-marca-50 text-base font-bold text-marca-700',
+			'aria-hidden': 'true',
+		}, iniciales(p.nombre));
 	}
-	const imagen = el('img', { alt: '', class: 'h-14 w-14 shrink-0 rounded-lg bg-slate-100 object-cover' });
+	const imagen = el('img', { alt: '', class: 'h-14 w-14 shrink-0 rounded-xl bg-marca-50 object-cover' });
 	const clave = `${p.id}:${p.imagenVersion}`;
 	if (!cargadas.has(clave)) {
 		cargadas.set(clave, api(`/api/productos/${encodeURIComponent(p.id)}/imagen`).then((r) => r.datos));

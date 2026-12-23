@@ -20,6 +20,8 @@ import { pintarClientes } from './clientes.js';
 import { pintarResumen } from './resumen.js';
 import { abrirCambioPassword } from './cuenta.js';
 import { pintarUsuarios } from './usuarios.js';
+import { pintarVender } from './vender.js';
+import { pintarMas } from './mas.js';
 
 /** Role hierarchy (business rule 6): SUPER_USER > ADMIN > USER. */
 const NIVEL_ROL = { USER: 1, ADMIN: 2, SUPER_USER: 3 };
@@ -29,13 +31,20 @@ const NIVEL_ROL = { USER: 1, ADMIN: 2, SUPER_USER: 3 };
  * server checks permissions again on every request anyway.
  */
 const SECCIONES = [
-	{ id: 'inicio', titulo: 'Inicio', corto: 'Inicio', rolMinimo: 'USER' },
-	{ id: 'inventario', titulo: 'Inventario', corto: 'Inventario', rolMinimo: 'USER' },
-	{ id: 'clientes', titulo: 'Clientes', corto: 'Clientes', rolMinimo: 'USER' },
-	{ id: 'resumen', titulo: 'Resumen de ventas', corto: 'Ventas', rolMinimo: 'USER' },
-	{ id: 'kardex', titulo: 'Kardex', corto: 'Kardex', rolMinimo: 'USER' },
-	{ id: 'usuarios', titulo: 'Usuarios', corto: 'Usuarios', rolMinimo: 'ADMIN' },
+	{ id: 'inicio', titulo: 'Inicio', rolMinimo: 'USER' },
+	{ id: 'inventario', titulo: 'Inventario', rolMinimo: 'USER' },
+	{ id: 'vender', titulo: 'Nueva venta', corto: 'Vender', rolMinimo: 'USER' },
+	{ id: 'clientes', titulo: 'Clientes', rolMinimo: 'USER' },
+	{ id: 'resumen', titulo: 'Resumen de ventas', rolMinimo: 'USER' },
+	{ id: 'kardex', titulo: 'Historial', rolMinimo: 'USER' },
+	{ id: 'usuarios', titulo: 'Usuarios', rolMinimo: 'ADMIN' },
+	{ id: 'mas', titulo: 'Más', rolMinimo: 'USER' },
 ];
+
+/** Phone bottom bar, in order; "Vender" sits in the middle. */
+const BARRA_INFERIOR = ['inicio', 'inventario', 'vender', 'clientes', 'mas'];
+/** Desktop sidebar ("+ Nueva venta" is its own button above these links). */
+const BARRA_LATERAL = ['inicio', 'inventario', 'clientes', 'resumen', 'kardex', 'usuarios'];
 
 const $ = (id) => document.getElementById(id);
 
@@ -152,7 +161,11 @@ function mostrarApp(datosUsuario) {
 
 function mostrarUsuario(datosUsuario) {
 	usuario = datosUsuario;
-	$('badge-usuario').textContent = `${usuario.nombre} · ${usuario.rol}`;
+	// Phones show only the name; wider screens add the role.
+	const rol = document.createElement('span');
+	rol.className = 'hidden md:inline';
+	rol.textContent = ` · ${usuario.rol}`;
+	$('badge-usuario').replaceChildren(usuario.nombre, rol);
 	$('badge-usuario').title = `${usuario.nombre} (${usuario.username}) · ${usuario.rol} · Cambiar contraseña`;
 }
 
@@ -167,16 +180,30 @@ function pintarMenus() {
 	lateral.replaceChildren();
 	inferior.replaceChildren();
 
-	for (const seccion of seccionesVisibles()) {
-		const enlaceLateral = crearEnlace(seccion,
-			'nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100');
-		enlaceLateral.append(seccion.titulo);
-		lateral.append(enlaceLateral);
+	const visibles = seccionesVisibles();
+	const buscar = (id) => visibles.find((s) => s.id === id);
 
-		const enlaceInferior = crearEnlace(seccion,
-			'nav-link flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-slate-500');
-		enlaceInferior.append(seccion.corto);
-		inferior.append(enlaceInferior);
+	for (const seccion of BARRA_LATERAL.map(buscar).filter(Boolean)) {
+		const enlace = crearEnlace(seccion,
+			'nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100');
+		enlace.append(seccion.titulo);
+		lateral.append(enlace);
+	}
+
+	for (const seccion of BARRA_INFERIOR.map(buscar)) {
+		const enlace = crearEnlace(seccion,
+			'nav-tab flex min-h-14 flex-1 flex-col items-center justify-end gap-0.5 pb-1.5 pt-1 text-[11px] font-medium text-slate-500');
+		if (seccion.id === 'vender') {
+			// The star of the bar: a raised round button.
+			const icono = enlace.firstElementChild;
+			icono.classList.replace('text-slate-400', 'text-white');
+			const circulo = document.createElement('span');
+			circulo.className = '-mt-6 flex h-12 w-12 items-center justify-center rounded-full bg-marca-700 shadow-lg ring-4 ring-white';
+			circulo.append(icono);
+			enlace.append(circulo);
+		}
+		enlace.append(seccion.corto ?? seccion.titulo);
+		inferior.append(enlace);
 	}
 }
 
@@ -205,8 +232,11 @@ function mostrarSeccionActual() {
 		history.replaceState(null, '', `#/${seccion.id}`);
 	}
 
-	document.querySelectorAll('.nav-link').forEach((enlace) => {
-		if (enlace.dataset.seccion === seccion.id) {
+	// On the phone, screens reached through "Más" keep that tab highlighted.
+	const pestana = BARRA_INFERIOR.includes(seccion.id) ? seccion.id : 'mas';
+	document.querySelectorAll('.nav-link, .nav-tab').forEach((enlace) => {
+		const activa = enlace.classList.contains('nav-tab') ? pestana : seccion.id;
+		if (enlace.dataset.seccion === activa) {
 			enlace.setAttribute('aria-current', 'page');
 		} else {
 			enlace.removeAttribute('aria-current');
@@ -221,6 +251,14 @@ function pintarSeccion(seccion, parametros) {
 	const contenido = $('contenido');
 	contenido.replaceChildren();
 
+	if (seccion.id === 'vender') {
+		pintarVender(contenido);
+		return;
+	}
+	if (seccion.id === 'mas') {
+		pintarMas(contenido, usuario, { cambiarClave: () => abrirCambioPassword(mostrarUsuario), salir });
+		return;
+	}
 	if (seccion.id === 'inventario') {
 		pintarInventario(contenido, usuario);
 		return;

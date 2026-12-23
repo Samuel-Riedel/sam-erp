@@ -15,7 +15,7 @@ import { avisar, confirmar, el } from './dom.js';
 import { fechaCorta } from './honduras.js';
 
 export const ROLES = {
-	USER: { nombre: 'Operador', detalle: 'Registra entradas, salidas y clientes.' },
+	USER: { nombre: 'Operador', detalle: 'Registra ventas, stock y clientes.' },
 	ADMIN: { nombre: 'Administrador', detalle: 'Además crea y gestiona cuentas de operadores.' },
 	SUPER_USER: { nombre: 'Técnico', detalle: 'Control total del sistema.' },
 };
