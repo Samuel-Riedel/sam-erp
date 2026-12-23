@@ -8,7 +8,7 @@ Fechas y horas de **Honduras**: es cuando quedó hecho el cambio, no cuando se p
 - **Arreglo**: un error corregido.
 
 ## 23/12/2026
-- 15:00 · **Cambio** · Dibujos nuevos para los productos sin foto: sobre fondo claro y limpio, con el color de la categoría dentro del envase, para que se lean mejor los avisos de «Agotado» y «Stock bajo». *(Pendiente de publicar.)*
+- 15:00 · **Cambio** · Dibujos nuevos para los productos sin foto: sobre fondo claro y limpio, con el color de la categoría dentro del envase, para que se lean mejor los avisos de «Agotado» y «Stock bajo».
 - 14:31 · **Cambio** · Ahora se ve claramente en qué pantalla está: el botón del menú de la pantalla abierta se resalta, también el de Vender.
 
 ## 22/12/2026
