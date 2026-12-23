@@ -1,6 +1,6 @@
 /**
- * Product categories: the filter used by Inventario and the multi-product
- * window, and the small window where an ADMIN creates them.
+ * Product categories: the row of pills that filters the product lists, and the
+ * small window where an ADMIN creates them.
  */
 
 import { api } from './api.js';
@@ -8,31 +8,9 @@ import { avisar, el } from './dom.js';
 
 const CAMPO = 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base focus:border-marca-600 focus:outline-none focus:ring-2 focus:ring-marca-600/30';
 
-/** A select "Todas las categorías" that fills itself; hidden while there are none. */
-export function filtroCategorias(alCambiar) {
-	const filtro = el('select', { 'aria-label': 'Filtrar por categoría', class: CAMPO.replace('mt-1 block w-full', 'w-full sm:w-auto') },
-		el('option', { value: '' }, 'Todas las categorías'));
-	filtro.hidden = true;
-	filtro.addEventListener('change', alCambiar);
-	const recargar = async () => {
-		try {
-			const categorias = await api('/api/categorias');
-			const elegida = filtro.value;
-			filtro.replaceChildren(el('option', { value: '' }, 'Todas las categorías'),
-				...categorias.map((c) => el('option', { value: c.id }, c.nombre)));
-			filtro.value = elegida;
-			filtro.hidden = categorias.length === 0;
-		} catch {
-			// the filter is optional: the product list still works
-		}
-	};
-	recargar();
-	return { nodo: filtro, recargar, coincide: (p) => !filtro.value || String(p.categoriaId) === filtro.value };
-}
-
 /**
- * The same filter as a row of pills that scrolls sideways: "Todas", "Casa"...
- * Same shape as {@link filtroCategorias}; hidden while there are no categories.
+ * Category filter as a row of pills that scrolls sideways: "Todas", "Casa"...
+ * Hidden while there are no categories.
  */
 export function pastillasCategorias(alCambiar) {
 	const nodo = el('div', { class: 'flex gap-2 overflow-x-auto p-0.5', role: 'group', 'aria-label': 'Filtrar por categoría' });

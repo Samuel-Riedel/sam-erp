@@ -1,5 +1,6 @@
 package com.sam.erp.inventario;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
@@ -21,6 +22,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import com.jayway.jsonpath.JsonPath;
@@ -128,6 +130,50 @@ class ProductoControllerTests {
 				.andExpect(jsonPath("$.stockActual").value(0))          // "stockActual":500 is ignored
 				.andExpect(jsonPath("$.stockBajo").value(true))
 				.andExpect(jsonPath("$.activo").value(true));
+	}
+
+	@Test
+	void initialStockIsRecordedAsAnEntrySignedByTheUser() throws Exception {
+		postNuevo("{\"nombre\":\"Cera líquida\",\"stockMinimo\":2,\"stockInicial\":12}")
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.stockActual").value(12))
+				.andExpect(jsonPath("$.stockBajo").value(false));
+
+		assertThat(jdbcTemplate.queryForList("""
+				SELECT m.tipo_movimiento || '|' || m.cantidad || '|' || m.motivo || '|' || u.username
+				FROM movimientos_inventario m JOIN usuarios u ON u.id = m.usuario_id
+				WHERE m.producto_id = 5 AND m.cliente_id IS NULL AND m.fecha_proxima_recompra IS NULL
+				""", String.class)).containsExactly("ENTRADA|12|Stock inicial|carlos");
+		assertThat(jdbcTemplate.queryForObject("SELECT stock_actual FROM productos WHERE id = 5", Integer.class))
+				.isEqualTo(12);
+	}
+
+	@Test
+	void zeroOrMissingInitialStockWritesNoMovement() throws Exception {
+		postNuevo("{\"nombre\":\"Uno\",\"stockMinimo\":0,\"stockInicial\":0}")
+				.andExpect(status().isCreated()).andExpect(jsonPath("$.stockActual").value(0));
+		postNuevo("{\"nombre\":\"Dos\",\"stockMinimo\":0,\"stockInicial\":null}")
+				.andExpect(status().isCreated()).andExpect(jsonPath("$.stockActual").value(0));
+
+		assertThat(contar("movimientos_inventario")).isZero();
+	}
+
+	@Test
+	void rejectsAnImpossibleInitialStock() throws Exception {
+		postNuevo("{\"nombre\":\"Mal\",\"stockMinimo\":0,\"stockInicial\":-1}").andExpect(status().isBadRequest());
+		postNuevo("{\"nombre\":\"Mal\",\"stockMinimo\":0,\"stockInicial\":1000001}").andExpect(status().isBadRequest());
+
+		assertThat(contar("productos")).isEqualTo(4);
+		assertThat(contar("movimientos_inventario")).isZero();
+	}
+
+	private ResultActions postNuevo(String json) throws Exception {
+		return mvc.perform(post("/api/productos").header(HttpHeaders.AUTHORIZATION, tokenAdmin)
+				.contentType(MediaType.APPLICATION_JSON).content(json));
+	}
+
+	private int contar(String tabla) {
+		return jdbcTemplate.queryForObject("SELECT count(*) FROM " + tabla, Integer.class);
 	}
 
 	@Test

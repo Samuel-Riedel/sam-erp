@@ -8,6 +8,10 @@ Fechas y horas de **Honduras**: es cuando quedó hecho el cambio, no cuando se p
 - **Arreglo**: un error corregido.
 
 ## 22/12/2026
+- 18:30 · **Cambio** · «Inventario» más limpio: contadores Todos, Bajo y Agotados, un solo botón «+ Stock» en cada producto y, al tocarlo, su ficha con las demás acciones. *(Pendiente de publicar.)*
+- 18:30 · **Nuevo** · Al crear un producto se puede poner el stock que ya tiene; queda anotado en el historial. *(Pendiente de publicar.)*
+- 18:30 · **Nuevo** · «Ajuste / salida manual» en la ficha del producto, para envases rotos o conteos mal hechos. *(Pendiente de publicar.)*
+- 18:30 · **Cambio** · «Recibir stock» con el mismo estilo que «Vender». *(Pendiente de publicar.)*
 - 18:20 · **Cambio** · En «Vender», los productos agotados salen al final, las fichas son más pequeñas y la barra de la canasta ya no tapa los últimos productos. *(Pendiente de publicar.)*
 - 18:20 · **Cambio** · En el teléfono, «Más» tiene flecha para volver a la pantalla anterior. *(Pendiente de publicar.)*
 - 18:04 · **Nuevo** · Pantalla «Vender»: se tocan los productos (con foto) para llenar la canasta y se confirma todo junto; en la computadora se ve el catálogo a un lado y la canasta al otro. *(Pendiente de publicar.)*

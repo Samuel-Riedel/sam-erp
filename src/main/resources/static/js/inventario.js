@@ -1,23 +1,21 @@
 /**
- * Inventario: product list with search and low-stock alerts, plus the quick
- * "+ Entrada" / "− Salida" window with a preview of the resulting stock.
- * ADMIN and SUPER_USER also create products ("+ Nuevo producto") and edit them
- * (name, presentation, minimum stock, active). A new product starts with stock 0:
- * stock only changes through movements, so every unit is in the kardex (rule 3).
- * «Vender varios» / «Entrada de varios» open the multi-product window (pedido.js).
+ * Inventario: products with search and counters (all, low, sold out). "+ Stock"
+ * on each row; tapping the product opens its card with every other action
+ * (manual exit, edit, history). ADMIN and SUPER_USER also create products
+ * ("+ Nuevo"), optionally with their initial stock, which the server records
+ * in the kardex (rule 3). "+ Recibir stock" opens pedido.js.
  *
  * The preview is only a help: the server checks the stock again inside a
- * locked transaction (business rule 2), so two phones selling at once can
- * never take the stock below zero.
+ * locked transaction (business rule 2), so two phones can never take the
+ * stock below zero.
  */
 
 import { api } from './api.js';
+import { abrirCategorias, pastillasCategorias } from './categorias.js';
 import { avisar, el, notaPlegable } from './dom.js';
-import { fechaCorta, hoyHonduras, sumarDias } from './honduras.js';
-import { abrirPedido } from './pedido.js';
 import { fichaClienteNuevo } from './cliente-nuevo.js';
-import { abrirCategorias, filtroCategorias } from './categorias.js';
-import { miniatura, reducirFoto } from './fotos.js';
+import { foto as fotoProducto, miniatura, reducirFoto } from './fotos.js';
+import { abrirPedido, filtrarProductos } from './pedido.js';
 
 const ESPERA_BUSQUEDA_MS = 250;
 
@@ -26,67 +24,138 @@ export function puedeGestionarProductos(rol) {
 	return rol === 'ADMIN' || rol === 'SUPER_USER';
 }
 
+/** 'agotado', 'bajo' (some left, at or below the minimum) or 'bien'. */
+export function estadoStock(p) {
+	if (p.stockActual === 0) {
+		return 'agotado';
+	}
+	return p.stockBajo ? 'bajo' : 'bien';
+}
+
+const COLOR_STOCK = { agotado: 'text-red-700', bajo: 'text-amber-700', bien: 'text-marca-800' };
+
+const FILTROS = [
+	{ id: 'todos', texto: 'Todos', color: 'bg-marca-50 text-marca-800 ring-marca-100', activo: 'bg-marca-700 text-white ring-marca-700' },
+	{ id: 'bajo', texto: 'Bajo', color: 'bg-amber-50 text-amber-800 ring-amber-200', activo: 'bg-amber-600 text-white ring-amber-600' },
+	{ id: 'agotado', texto: 'Agotados', color: 'bg-red-50 text-red-700 ring-red-200', activo: 'bg-red-700 text-white ring-red-700' },
+];
+
 /**
  * @param {HTMLElement} contenedor
  * @param {{rol: string}} actual the logged-in account
+ * @param {URLSearchParams} [parametros] filtro=bajo or filtro=agotados
  */
-export function pintarInventario(contenedor, actual) {
+export function pintarInventario(contenedor, actual, parametros) {
 	const gestiona = puedeGestionarProductos(actual?.rol);
-	const buscador = el('input', {
-		type: 'search',
-		placeholder: 'Buscar por nombre o PROD-0001',
-		'aria-label': 'Buscar producto',
-		class: 'w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base focus:border-marca-600 focus:outline-none focus:ring-2 focus:ring-marca-600/30 sm:max-w-sm',
-	});
-	const soloBajo = el('input', { type: 'checkbox', class: 'h-4 w-4 accent-marca-700' });
-	const inactivos = el('input', { type: 'checkbox', class: 'h-4 w-4 accent-marca-700' });
-	const nuevo = el('button', {
+	let filtro = { bajo: 'bajo', agotado: 'agotado', agotados: 'agotado' }[parametros?.get('filtro')] ?? 'todos';
+	let productos = null;
+	let elegido = null; // product shown in the side panel (wide screens)
+	const pantallaAncha = window.matchMedia('(min-width: 1024px)');
+
+	const recibir = el('button', {
 		type: 'button',
-		class: 'rounded-lg bg-marca-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-800',
-	}, '+ Nuevo producto');
-	const venderVarios = el('button', {
-		type: 'button',
-		class: 'flex-1 rounded-lg bg-marca-700 px-4 py-3 text-sm font-semibold text-white hover:bg-marca-800 sm:flex-none',
-	}, 'Nueva venta');
-	const entradaVarios = el('button', {
-		type: 'button',
-		class: 'flex-1 rounded-lg bg-white px-4 py-3 text-sm font-semibold text-marca-700 ring-1 ring-marca-600 hover:bg-marca-50 sm:flex-none',
+		class: 'min-h-11 flex-1 rounded-xl bg-white px-4 text-sm font-semibold text-marca-700 ring-1 ring-marca-600 hover:bg-marca-50 sm:flex-none',
 	}, '+ Recibir stock');
-	const lista = el('div', 'mt-4');
-	const botonCategorias = el('button', {
-		type: 'button',
-		class: 'rounded-lg px-4 py-2.5 text-sm font-medium text-marca-700 ring-1 ring-marca-600 hover:bg-marca-50',
-	}, 'Categorías');
-	const categoria = filtroCategorias(() => cargar());
+	const nuevo = gestiona && el('button', {
+		type: 'button', class: 'min-h-11 flex-1 rounded-xl bg-marca-700 px-4 text-sm font-semibold text-white hover:bg-marca-800 sm:flex-none',
+	}, '+ Nuevo');
+	const buscador = el('input', {
+		type: 'search', autocomplete: 'off', placeholder: 'Buscar producto...', 'aria-label': 'Buscar producto',
+		class: 'h-11 w-full min-w-0 rounded-full border border-slate-300 bg-white px-4 text-base focus:border-marca-600 focus:outline-none focus:ring-2 focus:ring-marca-600/30 lg:w-72',
+	});
+	const contadores = el('div', { class: 'flex flex-wrap gap-2', role: 'group', 'aria-label': 'Filtrar por stock' });
+	const categoria = pastillasCategorias(() => pintar());
+	const inactivos = el('input', { type: 'checkbox', class: 'h-4 w-4 accent-marca-700' });
+	const categorias = gestiona && el('button', { type: 'button', class: 'py-1 text-xs font-medium text-marca-700 hover:underline' }, 'Administrar categorías');
+
+	const lista = el('div', 'min-w-0', el('p', 'text-sm text-slate-500', 'Cargando…'));
+	const panel = el('aside', { class: 'hidden lg:sticky lg:top-20 lg:block', 'aria-label': 'Ficha del producto' });
 
 	contenedor.append(
-		el('div', 'mb-4 flex gap-2', venderVarios, entradaVarios),
-		el('div', 'flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center',
-			buscador,
-			categoria.nodo,
-			el('label', 'inline-flex items-center gap-2 text-sm text-slate-700', soloBajo, 'Solo stock bajo'),
-			gestiona && el('label', 'inline-flex items-center gap-2 text-sm text-slate-700', inactivos, 'Incluir inactivos'),
-			gestiona && el('div', 'flex gap-2 sm:ml-auto', botonCategorias, nuevo)),
-		lista);
+		el('div', 'mb-3 flex gap-2 sm:justify-end', recibir, nuevo),
+		el('div', 'flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:gap-3',
+			buscador, contadores, el('div', 'min-w-0 lg:flex-1', categoria.nodo)),
+		gestiona && el('div', 'mt-1 flex flex-wrap items-center justify-between gap-2',
+			el('label', 'inline-flex items-center gap-2 py-1 text-xs text-slate-500', inactivos, 'Incluir inactivos'),
+			categorias),
+		el('div', 'mt-3 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-4', lista, panel));
+
+	const acciones = {
+		entrada: (p) => abrirMovimiento(p, 'ENTRADA', cargar),
+		ajuste: (p) => abrirMovimiento(p, 'SALIDA', cargar),
+		editar: gestiona ? (p) => abrirFormularioProducto(p, cargar) : null,
+	};
+
+	function abrir(p) {
+		if (pantallaAncha.matches) {
+			elegido = p.id;
+			pintar();
+			return;
+		}
+		const cerrar = el('button', { type: 'button', class: 'min-h-11 w-full rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100' }, 'Cerrar');
+		const dialogo = el('dialog', {
+			class: 'm-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-2xl bg-white p-0 shadow-xl backdrop:bg-slate-900/50 sm:m-auto sm:max-w-sm sm:rounded-2xl',
+			'aria-label': p.nombre,
+		});
+		dialogo.append(el('div', 'space-y-2 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]',
+			ficha(p, acciones, () => dialogo.close()), cerrar));
+		cerrar.addEventListener('click', () => dialogo.close());
+		dialogo.addEventListener('click', (evento) => { if (evento.target === dialogo) dialogo.close(); });
+		dialogo.addEventListener('close', () => dialogo.remove());
+		document.body.append(dialogo);
+		dialogo.showModal();
+	}
+
+	function pintar() {
+		if (!productos) {
+			return;
+		}
+		// Counters follow the search and the category, so each shows what tapping it gives.
+		const base = filtrarProductos(productos, buscador.value).filter(categoria.coincide);
+		const cumple = (p, id) => id === 'todos' || (p.activo && estadoStock(p) === id);
+		contadores.replaceChildren(...FILTROS.map((f) => {
+			const boton = el('button', {
+				type: 'button', 'aria-pressed': String(filtro === f.id),
+				class: `min-h-10 rounded-full px-3 text-sm font-semibold ring-1 ${filtro === f.id ? f.activo : f.color}`,
+			}, `${f.texto} (${base.filter((p) => cumple(p, f.id)).length})`);
+			boton.addEventListener('click', () => {
+				filtro = f.id;
+				pintar();
+			});
+			return boton;
+		}));
+
+		const visibles = base.filter((p) => cumple(p, filtro));
+		const actualElegido = visibles.find((p) => p.id === elegido);
+		panel.replaceChildren(el('div', 'rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200',
+			actualElegido ? ficha(actualElegido, acciones)
+				: el('p', 'py-8 text-center text-sm text-slate-500', 'Toca un producto para ver su ficha.')));
+
+		if (visibles.length === 0) {
+			let texto = 'No hay productos que coincidan.';
+			if (productos.length === 0) {
+				texto = gestiona
+					? 'Todavía no hay productos. Pulse «+ Nuevo» para crear el primero.'
+					: 'Todavía no hay productos. Un administrador tiene que crearlos.';
+			}
+			lista.replaceChildren(el('p', 'rounded-2xl bg-white px-4 py-8 text-center text-sm text-slate-500 ring-1 ring-slate-200', texto));
+			return;
+		}
+		lista.replaceChildren(
+			el('div', 'hidden justify-between px-4 pb-1 text-xs font-medium uppercase tracking-wide text-slate-500 lg:flex',
+				el('span', null, 'Producto'), el('span', null, 'Stock')),
+			el('ul', 'space-y-2 lg:space-y-0 lg:divide-y lg:divide-slate-100 lg:overflow-hidden lg:rounded-2xl lg:bg-white lg:shadow-sm lg:ring-1 lg:ring-slate-200',
+				...visibles.map((p) => fila(p, p.id === elegido, abrir, acciones))));
+	}
 
 	let peticion = 0;
-	const cargar = async () => {
+	async function cargar() {
 		const numero = ++peticion;
-		const consulta = new URLSearchParams();
-		if (buscador.value.trim()) {
-			consulta.set('q', buscador.value.trim());
-		}
-		if (soloBajo.checked) {
-			consulta.set('stockBajo', 'true');
-		}
-		if (gestiona && inactivos.checked) {
-			consulta.set('incluirInactivos', 'true');
-		}
 		try {
-			const productos = await api(`/api/productos?${consulta}`);
-			if (numero === peticion) { // ignore answers to older searches
-				const filtrando = Boolean(buscador.value.trim()) || soloBajo.checked || Boolean(categoria.nodo.value);
-				pintarLista(lista, productos.filter(categoria.coincide), cargar, { gestiona, filtrando });
+			const datos = await api(`/api/productos${gestiona && inactivos.checked ? '?incluirInactivos=true' : ''}`);
+			if (numero === peticion) { // ignore answers to older requests
+				productos = datos;
+				pintar();
 			}
 		} catch (error) {
 			if (numero === peticion) {
@@ -94,82 +163,90 @@ export function pintarInventario(contenedor, actual) {
 					error.message));
 			}
 		}
-	};
+	}
 
 	let espera = null;
 	buscador.addEventListener('input', () => {
 		clearTimeout(espera);
-		espera = setTimeout(cargar, ESPERA_BUSQUEDA_MS);
+		espera = setTimeout(pintar, ESPERA_BUSQUEDA_MS);
 	});
-	soloBajo.addEventListener('change', cargar);
 	inactivos.addEventListener('change', cargar);
-	nuevo.addEventListener('click', () => abrirFormularioProducto(null, cargar));
-	botonCategorias.addEventListener('click', () => abrirCategorias(categoria.recargar));
-	venderVarios.addEventListener('click', () => { location.hash = '#/vender'; });
-	entradaVarios.addEventListener('click', () => abrirPedido('ENTRADA', cargar));
+	recibir.addEventListener('click', () => abrirPedido(cargar));
+	if (gestiona) {
+		nuevo.addEventListener('click', () => abrirFormularioProducto(null, cargar));
+		categorias.addEventListener('click', () => abrirCategorias(categoria.recargar));
+	}
 
-	lista.append(el('p', 'text-sm text-slate-500', 'Cargando…'));
 	cargar();
 }
 
-function pintarLista(lista, productos, recargar, { gestiona, filtrando }) {
-	if (productos.length === 0) {
-		let texto = 'No hay productos que coincidan.';
-		if (!filtrando) {
-			texto = gestiona
-				? 'Todavía no hay productos. Pulse «+ Nuevo producto» para crear el primero.'
-				: 'Todavía no hay productos. Un administrador tiene que crearlos.';
-		}
-		lista.replaceChildren(el('p', 'rounded-xl bg-white px-4 py-6 text-center text-sm text-slate-500 ring-1 ring-slate-200',
-			texto));
-		return;
+const etiquetaStock = (p) => {
+	if (!p.activo) {
+		return el('span', 'rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600', 'Inactivo');
 	}
-	const bajos = productos.filter((p) => p.stockBajo && p.activo).length;
-	lista.replaceChildren(
-		bajos > 0 && el('p', 'mb-3 text-sm text-amber-800',
-			bajos === 1 ? '1 producto con stock bajo.' : `${bajos} productos con stock bajo.`),
-		el('ul', 'grid gap-3 lg:grid-cols-2', ...productos.map((p) => tarjetaProducto(p, recargar, gestiona))));
+	const estado = estadoStock(p);
+	return estado !== 'bien' && el('span', `rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${estado === 'agotado'
+		? 'bg-red-50 text-red-700 ring-red-200' : 'bg-amber-50 text-amber-800 ring-amber-200'}`,
+	estado === 'agotado' ? 'Agotado' : 'Stock bajo');
+};
+
+const detalle = (p) => [p.codigoSku, p.presentacion].filter(Boolean).join(' · ');
+
+/** A card on phones, a table row on wide screens. Tapping anywhere but "+ Stock" opens the product. */
+function fila(p, seleccionada, abrir, acciones) {
+	const ver = el('button', {
+		type: 'button',
+		// The ::after covers the whole row, so the number and the margins open it too.
+		class: 'flex min-w-0 flex-1 items-center gap-3 text-left after:absolute after:inset-0',
+	},
+	miniatura(p),
+	el('span', 'block min-w-0 flex-1',
+		el('span', 'block break-words text-sm font-semibold text-slate-900', p.nombre),
+		el('span', 'block text-xs text-slate-500', detalle(p), p.categoria
+			? el('span', 'hidden lg:inline', ` · ${p.categoria}`) : null),
+		el('span', 'mt-1 block empty:hidden', etiquetaStock(p))));
+	ver.addEventListener('click', () => abrir(p));
+
+	const sumar = el('button', {
+		type: 'button', 'aria-label': `Sumar stock a ${p.nombre}`,
+		class: 'relative z-[1] min-h-10 whitespace-nowrap rounded-lg bg-white px-3 text-sm font-semibold text-marca-700 ring-1 ring-marca-600 hover:bg-marca-50',
+	}, '+ Stock');
+	sumar.addEventListener('click', () => acciones.entrada(p));
+
+	return el('li', `relative flex items-center gap-3 rounded-2xl p-3 ring-1 ring-slate-200 lg:rounded-none lg:ring-0 ${seleccionada ? 'bg-white lg:bg-marca-50' : 'bg-white'} ${p.activo ? '' : 'opacity-60'}`,
+		ver,
+		el('div', 'flex shrink-0 flex-col items-end gap-1.5 lg:flex-row lg:items-center lg:gap-4',
+			el('span', `text-2xl font-bold leading-none ${COLOR_STOCK[estadoStock(p)]}`, p.stockActual),
+			// An inactive product cannot move stock (the server refuses it).
+			p.activo && sumar));
 }
 
-function tarjetaProducto(p, recargar, gestiona) {
-	const entrada = el('button', {
-		type: 'button',
-		class: 'flex-1 whitespace-nowrap rounded-lg bg-white px-3 py-2 text-sm font-semibold text-marca-700 ring-1 ring-marca-600 hover:bg-marca-50 sm:flex-none',
-	}, '+ Stock');
-	const salida = el('button', {
-		type: 'button',
-		class: 'flex-1 rounded-lg bg-marca-700 px-3 py-2 text-sm font-semibold text-white hover:bg-marca-800 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none',
-		disabled: p.stockActual === 0,
-		title: p.stockActual === 0 ? 'Sin stock' : null,
-	}, 'Vender');
-	entrada.addEventListener('click', () => abrirMovimiento(p, 'ENTRADA', recargar));
-	salida.addEventListener('click', () => abrirMovimiento(p, 'SALIDA', recargar));
-	const editar = gestiona && el('button', {
-		type: 'button',
-		class: 'ml-auto rounded-lg px-3 py-1.5 text-sm font-medium text-marca-700 ring-1 ring-marca-600 hover:bg-marca-50',
-	}, 'Editar');
-	if (editar) {
-		editar.addEventListener('click', () => abrirFormularioProducto(p, recargar));
-	}
+/** The product with all its actions: side panel on wide screens, sheet on phones. */
+function ficha(p, acciones, cerrar = () => {}) {
+	const boton = (texto, accion, clases) => {
+		const b = el('button', { type: 'button', class: `min-h-11 w-full rounded-xl px-3 text-sm font-semibold ${clases}` }, texto);
+		b.addEventListener('click', () => {
+			cerrar();
+			accion(p);
+		});
+		return b;
+	};
+	const SUAVE = 'bg-white text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50';
+	const historial = boton('Ver historial (Kardex)', () => { location.hash = `#/kardex?producto=${encodeURIComponent(p.id)}`; }, SUAVE);
 
-	return el('li', `rounded-2xl bg-white p-4 shadow-sm ring-1 ${p.stockBajo && p.activo ? 'ring-amber-300' : 'ring-slate-200'} ${p.activo ? '' : 'opacity-70'}`,
-		el('div', 'flex items-start justify-between gap-3',
-			miniatura(p),
+	return el('div', 'space-y-3',
+		el('div', 'flex items-start gap-3',
+			fotoProducto(p, 'h-20 w-20 shrink-0', 'text-xl'),
 			el('div', 'min-w-0 flex-1',
-				el('p', 'font-semibold text-slate-900', p.nombre),
-				el('p', 'text-xs text-slate-500', p.codigoSku, p.categoria ? ` · ${p.categoria}` : '', p.presentacion ? ` · ${p.presentacion}` : ''),
-				!p.activo && el('span', 'mt-1 inline-block rounded-full bg-red-50 px-2 py-0.5 text-xs text-red-700 ring-1 ring-red-200', 'Inactivo')),
-			el('div', 'shrink-0 text-right',
-				el('p', `text-2xl font-bold leading-none ${p.stockBajo ? 'text-amber-700' : 'text-slate-900'}`, p.stockActual),
-				el('p', 'mt-1 text-xs text-slate-500', `mín. ${p.stockMinimo}`))),
-		p.stockBajo && p.activo && el('p', 'mt-2 inline-block rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 ring-1 ring-amber-200',
-			p.stockActual === 0 ? 'Sin stock' : 'Stock bajo'),
-		el('div', 'mt-3 flex flex-wrap items-center gap-2',
-			// An inactive product cannot move stock (the server refuses it): reactivate it first.
-			p.activo && entrada, p.activo && salida,
-			el('a', { href: `#/kardex?producto=${encodeURIComponent(p.id)}`, class: 'px-2 py-2 text-sm font-medium text-marca-700 hover:underline' },
-				'Ver historial'),
-			editar));
+				el('h2', 'break-words text-lg font-semibold text-slate-900', p.nombre),
+				el('p', 'text-xs text-slate-500', detalle(p), p.categoria ? ` · ${p.categoria}` : ''),
+				el('p', 'mt-1 empty:hidden', etiquetaStock(p)))),
+		el('p', 'flex items-baseline gap-2',
+			el('span', `text-3xl font-bold ${COLOR_STOCK[estadoStock(p)]}`, p.stockActual),
+			el('span', 'text-sm text-slate-500', `en stock · mínimo ${p.stockMinimo}`)),
+		p.activo && boton('+ Sumar stock', acciones.entrada, 'bg-marca-700 text-white hover:bg-marca-800'),
+		p.activo && p.stockActual > 0 && boton('Ajuste / salida manual', acciones.ajuste, SUAVE),
+		el('div', 'flex flex-col gap-2', acciones.editar && boton('Editar', acciones.editar, SUAVE), historial));
 }
 
 // --- new / edit product window ----------------------------------------------
@@ -192,12 +269,16 @@ export function validarProducto(datos) {
 	if (!Number.isInteger(datos.stockMinimo) || datos.stockMinimo < 0 || datos.stockMinimo > STOCK_MINIMO_MAXIMO) {
 		return { campo: 'stockMinimo', mensaje: 'El stock mínimo debe ser un número entero entre 0 y 1.000.000.' };
 	}
+	if (datos.stockInicial !== undefined && (!Number.isInteger(datos.stockInicial)
+		|| datos.stockInicial < 0 || datos.stockInicial > STOCK_MINIMO_MAXIMO)) {
+		return { campo: 'stockInicial', mensaje: 'El stock inicial debe ser un número entero entre 0 y 1.000.000.' };
+	}
 	return null;
 }
 
 /**
  * Opens the window to create a product ({@code producto} null) or edit one.
- * Never changes the stock: that only happens with "+ Stock" / "Vender".
+ * Editing never changes the stock; a new product may bring its initial stock.
  */
 function abrirFormularioProducto(producto, alTerminar) {
 	const editando = Boolean(producto);
@@ -218,6 +299,11 @@ function abrirFormularioProducto(producto, alTerminar) {
 		id: 'prd-minimo', type: 'number', inputmode: 'numeric', min: 0, max: STOCK_MINIMO_MAXIMO, step: 1, required: true,
 		class: CLASE_CAMPO,
 	});
+	const stockInicial = el('input', {
+		id: 'prd-inicial', type: 'number', inputmode: 'numeric', min: 0, max: STOCK_MINIMO_MAXIMO, step: 1, class: CLASE_CAMPO,
+	});
+	stockInicial.value = '0';
+	stockInicial.addEventListener('focus', () => stockInicial.select());
 	const activo = el('input', { id: 'prd-activo', type: 'checkbox', class: 'h-4 w-4 accent-marca-700' });
 
 	const categoria = el('select', { id: 'prd-categoria', class: CLASE_CAMPO },
@@ -287,14 +373,16 @@ function abrirFormularioProducto(producto, alTerminar) {
 		el('div', null,
 			el('h2', 'text-lg font-semibold text-slate-900', editando ? 'Editar producto' : 'Nuevo producto'),
 			el('p', 'text-sm text-slate-500', editando
-				? `${producto.codigoSku} · el código no cambia. Stock actual: ${producto.stockActual} (se cambia con «+ Stock» o «Vender»).`
-				: 'El código se asigna al guardar, según la categoría. Empieza con stock 0: después cargue las existencias con «+ Stock».')),
+				? `${producto.codigoSku} · el código no cambia. Stock actual: ${producto.stockActual} (se cambia con «+ Stock», «Vender» o un ajuste).`
+				: 'El código se asigna al guardar, según la categoría.')),
 		campo('prd-nombre', ['Nombre'], nombre),
 		campoCategoria,
 		el('div', null,
 			el('label', { for: 'prd-foto', class: 'block text-sm font-medium text-slate-700' }, 'Foto', el('span', 'font-normal text-slate-400', ' (opcional)')),
 			archivo, vista, quitarFoto),
 		campo('prd-presentacion', ['Presentación', el('span', 'font-normal text-slate-400', ' (opcional)')], presentacion),
+		!editando && campo('prd-inicial', ['Stock inicial', el('span', 'font-normal text-slate-400', ' (opcional)')], stockInicial,
+			'Las unidades que ya tiene. Queda anotado en el historial como «Stock inicial».'),
 		campo('prd-minimo', ['Stock mínimo'], stockMinimo,
 			'Cuando el stock llegue a este número o menos, el producto sale como «Stock bajo». 0 = sin aviso.'),
 		editando && el('label', 'flex items-start gap-2 text-sm text-slate-700', activo,
@@ -321,6 +409,9 @@ function abrirFormularioProducto(producto, alTerminar) {
 		};
 		if (editando) {
 			datos.activo = activo.checked;
+		} else {
+			// Empty means none; a half-typed number is caught by validarProducto.
+			datos.stockInicial = stockInicial.validity.badInput ? Number.NaN : Number(stockInicial.value || 0);
 		}
 		datos.categoriaId = categoria.value ? Number(categoria.value) : null;
 		if (!editando && !campoCategoria.hidden && !datos.categoriaId) {
@@ -333,7 +424,7 @@ function abrirFormularioProducto(producto, alTerminar) {
 		if (problema) {
 			error.textContent = problema.mensaje;
 			error.hidden = false;
-			({ nombre, presentacion, stockMinimo })[problema.campo]?.focus();
+			({ nombre, presentacion, stockMinimo, stockInicial })[problema.campo]?.focus();
 			return;
 		}
 
@@ -356,7 +447,7 @@ function abrirFormularioProducto(producto, alTerminar) {
 			dialogo.close();
 			avisar(editando
 				? `Producto actualizado: ${guardado.nombre} (${guardado.codigoSku}).${avisoFoto}`
-				: `Producto creado: ${guardado.nombre} (${guardado.codigoSku}). Ahora cargue su stock con «+ Stock».${avisoFoto}`);
+				: `Producto creado: ${guardado.nombre} (${guardado.codigoSku}), stock ${guardado.stockActual}.${avisoFoto}`);
 			alTerminar();
 		} catch (e) {
 			error.textContent = e.message;
@@ -375,41 +466,39 @@ function abrirFormularioProducto(producto, alTerminar) {
 const CLASE_CAMPO = 'mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base focus:border-marca-600 focus:outline-none focus:ring-2 focus:ring-marca-600/30';
 
 /**
- * Opens the window to record an ENTRADA or a SALIDA of {@code producto}.
+ * Opens the window to add stock ('ENTRADA') or to take it out by hand ('SALIDA':
+ * breakage, own use, a wrong count). Sales are made in "Nueva venta".
  * On success it closes, shows a notice and calls {@code alTerminar}.
  */
 function abrirMovimiento(producto, tipo, alTerminar) {
-	const esSalida = tipo === 'SALIDA';
-	let cliente = null;
+	const esAjuste = tipo === 'SALIDA';
+	const AJUSTE = 'Ajuste manual';
 
 	const cantidad = el('input', {
 		type: 'number', inputmode: 'numeric', min: 1, max: 1000000, step: 1, required: true,
 		id: 'mov-cantidad', class: CLASE_CAMPO,
 	});
 	const motivo = el('input', {
-		type: 'text', maxlength: 255, id: 'mov-motivo', class: CLASE_CAMPO,
-		'aria-label': 'Nota (opcional)',
-		placeholder: esSalida ? 'Ej.: Venta' : 'Ej.: Compra a proveedor',
+		type: 'text', maxlength: 255 - AJUSTE.length - 2, id: 'mov-motivo', class: CLASE_CAMPO, 'aria-label': 'Nota (opcional)',
+		placeholder: esAjuste ? 'Ej.: Envase roto' : 'Ej.: Compra a proveedor',
 	});
 	const vistaPrevia = el('div', { class: 'rounded-xl bg-slate-50 px-4 py-3 text-sm', 'aria-live': 'polite' });
 	const error = el('p', { class: 'rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700', role: 'alert', hidden: true });
 	const guardar = el('button', {
 		type: 'submit',
-		class: `rounded-lg px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50 bg-marca-700 hover:bg-marca-800`,
-	}, esSalida ? 'Confirmar venta' : 'Guardar stock');
+		class: 'rounded-lg bg-marca-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-800 disabled:opacity-50',
+	}, esAjuste ? 'Registrar salida' : 'Guardar stock');
 	const cancelar = el('button', {
 		type: 'button', class: 'rounded-lg px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100',
 	}, 'Cancelar');
-
-	const selectorCliente = esSalida ? crearSelectorCliente((c) => { cliente = c; actualizar(); }) : null;
+	const titulo = esAjuste ? 'Ajuste / salida manual' : 'Sumar stock';
 
 	const formulario = el('form', { class: 'space-y-4 p-5', novalidate: true },
 		el('div', null,
-			el('h2', 'text-lg font-semibold text-slate-900', esSalida ? 'Vender' : 'Recibir stock'),
+			el('h2', 'text-lg font-semibold text-slate-900', titulo),
 			el('p', 'text-sm text-slate-600', producto.nombre, ' ',
-				el('span', 'text-slate-400', `(${producto.codigoSku}${producto.presentacion ? ` · ${producto.presentacion}` : ''})`))),
+				el('span', 'text-slate-400', `(${detalle(producto)})`))),
 		el('div', null, el('label', { for: 'mov-cantidad', class: 'block text-sm font-medium text-slate-700' }, 'Cantidad'), cantidad),
-		selectorCliente?.nodo,
 		notaPlegable(motivo),
 		vistaPrevia,
 		error,
@@ -417,14 +506,14 @@ function abrirMovimiento(producto, tipo, alTerminar) {
 
 	const dialogo = el('dialog', {
 		class: 'm-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-white p-0 shadow-xl backdrop:bg-slate-900/50',
-		'aria-label': `${esSalida ? 'Vender' : 'Recibir stock de'} ${producto.nombre}`,
+		'aria-label': `${titulo}: ${producto.nombre}`,
 	}, formulario);
 
 	function actualizar() {
 		const n = Number.parseInt(cantidad.value, 10);
 		const valida = Number.isInteger(n) && n >= 1 && n <= 1_000_000;
-		const resultado = valida ? producto.stockActual + (esSalida ? -n : n) : null;
-		const sinStock = esSalida && resultado !== null && resultado < 0;
+		const resultado = valida ? producto.stockActual + (esAjuste ? -n : n) : null;
+		const sinStock = esAjuste && resultado !== null && resultado < 0;
 
 		const lineas = [el('p', null, 'Stock: ',
 			el('b', null, producto.stockActual), ' → ',
@@ -433,11 +522,6 @@ function abrirMovimiento(producto, tipo, alTerminar) {
 			lineas.push(el('p', 'mt-1 text-red-700', `No alcanza: solo hay ${producto.stockActual} en stock.`));
 		} else if (resultado !== null && resultado <= producto.stockMinimo) {
 			lineas.push(el('p', 'mt-1 text-amber-800', `Quedará en stock bajo (mínimo ${producto.stockMinimo}).`));
-		}
-		if (cliente) {
-			const fecha = sumarDias(hoyHonduras(), cliente.frecuenciaRecompraDias);
-			lineas.push(el('p', 'mt-1 text-slate-600',
-				`Próxima recompra de ${cliente.nombre}: ${fechaCorta(fecha)} (en ${cliente.frecuenciaRecompraDias} días).`));
 		}
 		vistaPrevia.replaceChildren(...lineas);
 		guardar.disabled = !valida || sinStock;
@@ -454,25 +538,20 @@ function abrirMovimiento(producto, tipo, alTerminar) {
 		}
 		guardar.disabled = true;
 		error.hidden = true;
-		const venta = selectorCliente ? await selectorCliente.prepararVenta() : { clienteNuevo: null };
-		if (!venta) {
-			guardar.disabled = false;
-			return;
-		}
+		const nota = motivo.value.trim();
 		try {
 			const movimiento = await api('/api/inventario/movimientos', {
 				method: 'POST',
 				body: {
 					productoId: producto.id,
-					clienteId: cliente?.id ?? null,
-					clienteNuevo: venta.clienteNuevo,
 					tipoMovimiento: tipo,
 					cantidad: Number.parseInt(cantidad.value, 10),
-					motivo: motivo.value.trim() || null,
+					// A manual exit always says so in the history, to tell it from a sale.
+					motivo: esAjuste ? [AJUSTE, nota].filter(Boolean).join(': ') : nota || null,
 				},
 			});
 			dialogo.close();
-			avisar(`${esSalida ? 'Venta registrada' : 'Stock recibido'}: ${movimiento.producto}. Stock: ${movimiento.stockResultante}.`);
+			avisar(`${esAjuste ? 'Salida registrada' : 'Stock recibido'}: ${movimiento.producto}. Stock: ${movimiento.stockResultante}.`);
 			alTerminar();
 		} catch (e) {
 			error.textContent = e.message;
@@ -490,7 +569,7 @@ function abrirMovimiento(producto, tipo, alTerminar) {
 /**
  * Optional customer for a SALIDA: type part of the name, phone or CLI code
  * and pick from the list. With a customer the sale starts their repurchase cycle.
- * Also used by the multi-product window (pedido.js).
+ * Used by "Nueva venta" (vender.js).
  *
  * @param {(cliente: object|null) => void} alCambiar
  */

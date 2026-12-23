@@ -275,12 +275,23 @@ public class InventarioService {
 		return ProductoResponse.from(cargar(id));
 	}
 
+	/**
+	 * Creates a product with stock 0. With an initial stock, the same transaction
+	 * adds it as an ordinary ENTRADA signed by the user (rule 3): product and
+	 * kardex line are saved together or not at all.
+	 */
 	@Transactional
-	public ProductoResponse crearProducto(CrearProductoRequest request) {
+	public ProductoResponse crearProducto(CrearProductoRequest request, String username) {
 		Producto producto = new Producto(request.nombre().strip(), limpiar(request.presentacion()),
 				request.stockMinimo());
 		producto.setCategoria(cargarCategoria(request.categoriaId()));
-		return ProductoResponse.from(productoRepository.saveAndFlush(producto));
+		productoRepository.saveAndFlush(producto);
+		if (request.stockInicial() != null && request.stockInicial() > 0) {
+			// The new row is invisible to other transactions until commit: no lock needed.
+			aplicar(producto, null, cargarUsuario(username), TipoMovimiento.ENTRADA, request.stockInicial(),
+					"Stock inicial");
+		}
+		return ProductoResponse.from(producto);
 	}
 
 	@Transactional

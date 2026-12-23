@@ -299,7 +299,7 @@ function pintarSeccion(seccion, parametros) {
 		return;
 	}
 	if (seccion.id === 'inventario') {
-		pintarInventario(contenido, usuario);
+		pintarInventario(contenido, usuario, parametros);
 		return;
 	}
 	if (seccion.id === 'kardex') {

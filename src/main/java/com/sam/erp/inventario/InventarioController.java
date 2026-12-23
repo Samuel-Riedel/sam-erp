@@ -70,11 +70,12 @@ public class InventarioController {
 		return inventarioService.obtenerProducto(id);
 	}
 
-	/** Creates a product with stock 0: 201 + Location. */
+	/** Creates a product (optionally with its initial stock): 201 + Location. */
 	@PostMapping("/productos")
 	@PreAuthorize("hasRole('ADMIN')")
-	public ResponseEntity<ProductoResponse> crear(@Valid @RequestBody CrearProductoRequest request) {
-		ProductoResponse creado = inventarioService.crearProducto(request);
+	public ResponseEntity<ProductoResponse> crear(@Valid @RequestBody CrearProductoRequest request,
+			@AuthenticationPrincipal Jwt jwt) {
+		ProductoResponse creado = inventarioService.crearProducto(request, jwt.getSubject());
 		return ResponseEntity.created(URI.create("/api/productos/" + creado.id())).body(creado);
 	}
 
