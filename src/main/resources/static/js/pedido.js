@@ -13,6 +13,8 @@ import { api } from './api.js';
 import { avisar, confirmar, el } from './dom.js';
 import { fechaCorta, hoyHonduras, sumarDias } from './honduras.js';
 import { crearSelectorCliente } from './inventario.js';
+import { filtroCategorias } from './categorias.js';
+import { miniatura } from './fotos.js';
 
 const MAXIMO_CANTIDAD = 1_000_000;
 const MAXIMO_LINEAS = 100; // same limit as the server
@@ -94,6 +96,7 @@ export function abrirPedido(tipo, alTerminar) {
 		class: 'rounded-lg px-3 py-1.5 text-xl leading-none text-slate-500 hover:bg-slate-100',
 	}, '×');
 
+	const categoria = filtroCategorias(() => pintarLista());
 	const selectorCliente = esSalida
 		? crearSelectorCliente((c) => { cliente = c; actualizarPie(); })
 		: null;
@@ -110,6 +113,7 @@ export function abrirPedido(tipo, alTerminar) {
 				cerrar),
 			selectorCliente?.nodo,
 			buscador,
+			categoria.nodo,
 			el('label', 'inline-flex items-center gap-2 text-sm text-slate-700', verElegidos, etiquetaElegidos)),
 		el('div', 'min-h-0 flex-1 overflow-y-auto px-4', lista),
 		el('div', 'space-y-2 border-t border-slate-200 bg-slate-50 p-4',
@@ -156,6 +160,7 @@ export function abrirPedido(tipo, alTerminar) {
 		const aviso = el('p', 'text-xs text-red-700');
 		const stock = el('span', null);
 		const nodo = el('li', 'flex flex-wrap items-center gap-3 py-3',
+			miniatura(p),
 			el('div', 'min-w-0 flex-1',
 				el('p', 'font-medium text-slate-900', p.nombre),
 				el('p', 'text-xs text-slate-500', p.codigoSku, p.presentacion ? ` · ${p.presentacion}` : '', ' · ', stock),
@@ -199,7 +204,7 @@ export function abrirPedido(tipo, alTerminar) {
 
 	function pintarLista() {
 		filas.clear();
-		let visibles = filtrarProductos([...productos.values()], buscador.value);
+		let visibles = filtrarProductos([...productos.values()], buscador.value).filter(categoria.coincide);
 		if (soloElegidos) {
 			visibles = visibles.filter((p) => cantidadDe(p.id) > 0);
 		}

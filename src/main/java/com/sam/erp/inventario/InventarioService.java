@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,6 +45,9 @@ public class InventarioService {
 	private final ClienteRepository clienteRepository;
 	private final InventarioConsultas consultas;
 	private final Clock clock;
+
+	@Autowired
+	private CategoriaRepository categoriaRepository;
 	private final int diasAnticipacionRecompra;
 
 	public InventarioService(ProductoRepository productoRepository, MovimientoRepository movimientoRepository,
@@ -275,6 +279,7 @@ public class InventarioService {
 	public ProductoResponse crearProducto(CrearProductoRequest request) {
 		Producto producto = new Producto(request.nombre().strip(), limpiar(request.presentacion()),
 				request.stockMinimo());
+		producto.setCategoria(cargarCategoria(request.categoriaId()));
 		return ProductoResponse.from(productoRepository.saveAndFlush(producto));
 	}
 
@@ -285,7 +290,20 @@ public class InventarioService {
 		producto.setPresentacion(limpiar(request.presentacion()));
 		producto.setStockMinimo(request.stockMinimo());
 		producto.setActivo(request.activo());
+		// no category sent = keep the one it has: a product never goes back to "none"
+		if (request.categoriaId() != null) {
+			producto.setCategoria(cargarCategoria(request.categoriaId()));
+		}
+		productoRepository.flush(); // the database may assign the code now
 		return ProductoResponse.from(producto);
+	}
+
+	private Categoria cargarCategoria(Long id) {
+		if (id == null) {
+			return null;
+		}
+		return categoriaRepository.findById(id)
+				.orElseThrow(() -> new RecursoNoEncontradoException("No existe la categoría con id " + id + "."));
 	}
 
 	private Producto cargar(Long id) {

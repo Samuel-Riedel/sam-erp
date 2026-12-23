@@ -16,6 +16,8 @@ import { avisar, el } from './dom.js';
 import { fechaCorta, hoyHonduras, sumarDias } from './honduras.js';
 import { abrirPedido } from './pedido.js';
 import { fichaClienteNuevo } from './cliente-nuevo.js';
+import { abrirCategorias, filtroCategorias } from './categorias.js';
+import { miniatura, reducirFoto } from './fotos.js';
 
 const ESPERA_BUSQUEDA_MS = 250;
 
@@ -51,14 +53,20 @@ export function pintarInventario(contenedor, actual) {
 		class: 'flex-1 rounded-lg bg-marca-700 px-4 py-3 text-sm font-semibold text-white hover:bg-marca-800 sm:flex-none',
 	}, '+ Entrada de varios');
 	const lista = el('div', 'mt-4');
+	const botonCategorias = el('button', {
+		type: 'button',
+		class: 'rounded-lg px-4 py-2.5 text-sm font-medium text-marca-700 ring-1 ring-marca-600 hover:bg-marca-50',
+	}, 'Categorías');
+	const categoria = filtroCategorias(() => cargar());
 
 	contenedor.append(
 		el('div', 'mb-4 flex gap-2', venderVarios, entradaVarios),
 		el('div', 'flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center',
 			buscador,
+			categoria.nodo,
 			el('label', 'inline-flex items-center gap-2 text-sm text-slate-700', soloBajo, 'Solo stock bajo'),
 			gestiona && el('label', 'inline-flex items-center gap-2 text-sm text-slate-700', inactivos, 'Incluir inactivos'),
-			gestiona && el('div', 'sm:ml-auto', nuevo)),
+			gestiona && el('div', 'flex gap-2 sm:ml-auto', botonCategorias, nuevo)),
 		lista);
 
 	let peticion = 0;
@@ -77,8 +85,8 @@ export function pintarInventario(contenedor, actual) {
 		try {
 			const productos = await api(`/api/productos?${consulta}`);
 			if (numero === peticion) { // ignore answers to older searches
-				const filtrando = Boolean(buscador.value.trim()) || soloBajo.checked;
-				pintarLista(lista, productos, cargar, { gestiona, filtrando });
+				const filtrando = Boolean(buscador.value.trim()) || soloBajo.checked || Boolean(categoria.nodo.value);
+				pintarLista(lista, productos.filter(categoria.coincide), cargar, { gestiona, filtrando });
 			}
 		} catch (error) {
 			if (numero === peticion) {
@@ -96,6 +104,7 @@ export function pintarInventario(contenedor, actual) {
 	soloBajo.addEventListener('change', cargar);
 	inactivos.addEventListener('change', cargar);
 	nuevo.addEventListener('click', () => abrirFormularioProducto(null, cargar));
+	botonCategorias.addEventListener('click', () => abrirCategorias(categoria.recargar));
 	venderVarios.addEventListener('click', () => abrirPedido('SALIDA', cargar));
 	entradaVarios.addEventListener('click', () => abrirPedido('ENTRADA', cargar));
 
@@ -145,9 +154,10 @@ function tarjetaProducto(p, recargar, gestiona) {
 
 	return el('li', `rounded-2xl bg-white p-4 shadow-sm ring-1 ${p.stockBajo && p.activo ? 'ring-amber-300' : 'ring-slate-200'} ${p.activo ? '' : 'opacity-70'}`,
 		el('div', 'flex items-start justify-between gap-3',
-			el('div', 'min-w-0',
+			miniatura(p),
+			el('div', 'min-w-0 flex-1',
 				el('p', 'font-semibold text-slate-900', p.nombre),
-				el('p', 'text-xs text-slate-500', p.codigoSku, p.presentacion ? ` · ${p.presentacion}` : ''),
+				el('p', 'text-xs text-slate-500', p.codigoSku, p.categoria ? ` · ${p.categoria}` : '', p.presentacion ? ` · ${p.presentacion}` : ''),
 				!p.activo && el('span', 'mt-1 inline-block rounded-full bg-red-50 px-2 py-0.5 text-xs text-red-700 ring-1 ring-red-200', 'Inactivo')),
 			el('div', 'shrink-0 text-right',
 				el('p', `text-2xl font-bold leading-none ${p.stockBajo ? 'text-amber-700' : 'text-slate-900'}`, p.stockActual),
@@ -210,6 +220,55 @@ function abrirFormularioProducto(producto, alTerminar) {
 	});
 	const activo = el('input', { id: 'prd-activo', type: 'checkbox', class: 'h-4 w-4 accent-marca-700' });
 
+	const categoria = el('select', { id: 'prd-categoria', class: CLASE_CAMPO },
+		el('option', { value: '' }, producto?.categoriaId ? '' : 'Elija una categoría'));
+	const campoCategoria = campo('prd-categoria', ['Categoría'], categoria,
+		producto && !producto.categoriaId ? 'Al elegirla, el producto recibe su código nuevo, una sola vez.' : null);
+	campoCategoria.hidden = true;
+	api('/api/categorias').then((categorias) => {
+		categoria.append(...categorias.map((c) => el('option', { value: c.id }, `${c.nombre} (${c.prefijo})`)));
+		categoria.value = producto?.categoriaId ? String(producto.categoriaId) : '';
+		if (producto?.categoriaId) {
+			categoria.options[0].remove();
+		}
+		campoCategoria.hidden = categorias.length === 0;
+	}).catch(() => {});
+
+	// Photo: undefined = unchanged, null = remove, text = new one.
+	let foto;
+	const archivo = el('input', { id: 'prd-foto', type: 'file', accept: 'image/*', class: 'mt-1 block w-full text-sm text-slate-700' });
+	const vista = el('img', { alt: 'Foto del producto', class: 'mt-2 h-32 w-32 rounded-lg object-cover' });
+	const quitarFoto = el('button', { type: 'button', class: 'mt-1 block text-sm font-medium text-red-700 hover:underline' }, 'Quitar foto');
+	const mostrarFoto = (datos) => {
+		vista.hidden = !datos;
+		quitarFoto.hidden = !datos;
+		if (datos) {
+			vista.src = datos;
+		}
+	};
+	mostrarFoto(null);
+	if (producto?.imagenVersion) {
+		api(`/api/productos/${encodeURIComponent(producto.id)}/imagen`)
+			.then((r) => { if (foto === undefined) { mostrarFoto(r.datos); } })
+			.catch(() => {});
+	}
+	archivo.addEventListener('change', async () => {
+		if (!archivo.files[0]) {
+			return;
+		}
+		try {
+			foto = await reducirFoto(archivo.files[0]);
+			mostrarFoto(foto);
+		} catch (e) {
+			avisar(e.message);
+		}
+	});
+	quitarFoto.addEventListener('click', () => {
+		foto = null;
+		archivo.value = '';
+		mostrarFoto(null);
+	});
+
 	nombre.value = producto?.nombre ?? '';
 	presentacion.value = producto?.presentacion ?? '';
 	stockMinimo.value = producto?.stockMinimo ?? 0;
@@ -229,8 +288,12 @@ function abrirFormularioProducto(producto, alTerminar) {
 			el('h2', 'text-lg font-semibold text-slate-900', editando ? 'Editar producto' : 'Nuevo producto'),
 			el('p', 'text-sm text-slate-500', editando
 				? `${producto.codigoSku} · el código no cambia. Stock actual: ${producto.stockActual} (se cambia con + Entrada / − Salida).`
-				: 'El código PROD se asigna al guardar. Empieza con stock 0: después cargue las existencias con «+ Entrada».')),
+				: 'El código se asigna al guardar, según la categoría. Empieza con stock 0: después cargue las existencias con «+ Entrada».')),
 		campo('prd-nombre', ['Nombre'], nombre),
+		campoCategoria,
+		el('div', null,
+			el('label', { for: 'prd-foto', class: 'block text-sm font-medium text-slate-700' }, 'Foto', el('span', 'font-normal text-slate-400', ' (opcional)')),
+			archivo, vista, quitarFoto),
 		campo('prd-presentacion', ['Presentación', el('span', 'font-normal text-slate-400', ' (opcional)')], presentacion),
 		campo('prd-minimo', ['Stock mínimo'], stockMinimo,
 			'Cuando el stock llegue a este número o menos, el producto sale como «Stock bajo». 0 = sin aviso.'),
@@ -259,6 +322,13 @@ function abrirFormularioProducto(producto, alTerminar) {
 		if (editando) {
 			datos.activo = activo.checked;
 		}
+		datos.categoriaId = categoria.value ? Number(categoria.value) : null;
+		if (!editando && !campoCategoria.hidden && !datos.categoriaId) {
+			error.textContent = 'Elija la categoría del producto.';
+			error.hidden = false;
+			categoria.focus();
+			return;
+		}
 		const problema = validarProducto(datos);
 		if (problema) {
 			error.textContent = problema.mensaje;
@@ -274,10 +344,19 @@ function abrirFormularioProducto(producto, alTerminar) {
 				method: editando ? 'PUT' : 'POST',
 				body: datos,
 			});
+			let avisoFoto = '';
+			if (foto !== undefined && (foto || producto?.imagenVersion)) {
+				try {
+					await api(`/api/productos/${encodeURIComponent(guardado.id)}/imagen`,
+						foto ? { method: 'PUT', body: { datos: foto } } : { method: 'DELETE' });
+				} catch (e) {
+					avisoFoto = ` La foto no se guardó: ${e.message}`;
+				}
+			}
 			dialogo.close();
 			avisar(editando
-				? `Producto actualizado: ${guardado.nombre} (${guardado.codigoSku}).`
-				: `Producto creado: ${guardado.nombre} (${guardado.codigoSku}). Ahora cargue su stock con «+ Entrada».`);
+				? `Producto actualizado: ${guardado.nombre} (${guardado.codigoSku}).${avisoFoto}`
+				: `Producto creado: ${guardado.nombre} (${guardado.codigoSku}). Ahora cargue su stock con «+ Entrada».${avisoFoto}`);
 			alTerminar();
 		} catch (e) {
 			error.textContent = e.message;

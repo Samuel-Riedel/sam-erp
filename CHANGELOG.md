@@ -8,8 +8,10 @@ Fechas y horas de **Honduras**: es cuando quedó hecho el cambio, no cuando se p
 - **Arreglo**: un error corregido.
 
 ## 22/12/2026
-- 16:05 · **Arreglo** · La búsqueda de clientes ya ignora las tildes ("sofia" encuentra a "Sofía"). *(Pendiente de publicar.)*
-- 15:55 · **Nuevo** · Al vender se puede crear un cliente nuevo ahí mismo: se guarda junto con la venta, y avisa si hay uno parecido. *(Pendiente de publicar.)*
+- 16:41 · **Nuevo** · Categorías de productos, cada una con sus códigos (CAS-0001, VEH-0001), y filtro por categoría. *(Pendiente de publicar.)*
+- 16:41 · **Nuevo** · Foto opcional en cada producto. *(Pendiente de publicar.)*
+- 16:05 · **Arreglo** · La búsqueda de clientes ya ignora las tildes ("sofia" encuentra a "Sofía").
+- 15:55 · **Nuevo** · Al vender se puede crear un cliente nuevo ahí mismo: se guarda junto con la venta, y avisa si hay uno parecido.
 - 15:44 · **Nuevo** · Pantalla "Ventas": cuántas ventas hubo entre dos fechas y quién compró. Varios productos vendidos juntos cuentan como una venta.
 
 ## 18/12/2026

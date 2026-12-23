@@ -30,7 +30,7 @@ class FlywayMigrationTests {
 				"SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank",
 				String.class);
 
-		assertThat(applied).contains("1", "2", "3");
+		assertThat(applied).contains("1", "2", "3", "4", "5");
 	}
 
 	@Test
@@ -41,7 +41,7 @@ class FlywayMigrationTests {
 				String.class);
 
 		assertThat(tables).containsExactlyInAnyOrder(
-				"usuarios", "productos", "clientes", "movimientos_inventario");
+				"usuarios", "productos", "clientes", "movimientos_inventario", "categorias", "producto_imagenes");
 	}
 
 	@Test

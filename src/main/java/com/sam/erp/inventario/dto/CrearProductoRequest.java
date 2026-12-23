@@ -13,5 +13,6 @@ import jakarta.validation.constraints.Size;
 public record CrearProductoRequest(
 		@NotBlank @Size(max = 150) String nombre,
 		@Size(max = 100) String presentacion,
-		@NotNull @Min(0) @Max(1_000_000) Integer stockMinimo) {
+		@NotNull @Min(0) @Max(1_000_000) Integer stockMinimo,
+		Long categoriaId) {
 }

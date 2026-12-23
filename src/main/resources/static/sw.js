@@ -12,7 +12,7 @@
  *
  * Changing VERSION (and the file list) cleans the old cache on the next visit.
  */
-const VERSION = 'sam-v16';
+const VERSION = 'sam-v18';
 
 const ARCHIVOS = [
 	'/',
@@ -31,6 +31,8 @@ const ARCHIVOS = [
 	'/js/historial-cliente.js',
 	'/js/resumen.js',
 	'/js/cliente-nuevo.js',
+	'/js/categorias.js',
+	'/js/fotos.js',
 	'/js/cuenta.js',
 	'/js/usuarios.js',
 	'/js/telefono.js',

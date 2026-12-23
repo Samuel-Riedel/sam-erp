@@ -4,12 +4,16 @@ import java.time.OffsetDateTime;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 import org.hibernate.annotations.Generated;
+import org.hibernate.generator.EventType;
 
 /**
  * A product in the catalogue and its current stock.
@@ -26,10 +30,18 @@ public class Producto {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
-	/** PROD-0001, PROD-0002, ... computed by the database from the id; read back after insert. */
-	@Generated
+	/** Assigned by a database trigger (CAS-0001, or PROD-0001 without category); read back after saving. */
+	@Generated(event = { EventType.INSERT, EventType.UPDATE })
 	@Column(name = "codigo_sku", insertable = false, updatable = false, length = 20)
 	private String codigoSku;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "categoria_id")
+	private Categoria categoria;
+
+	/** 0 = no photo. Changed only by {@link ImagenProductoController}. */
+	@Column(name = "imagen_version", insertable = false, updatable = false)
+	private int imagenVersion;
 
 	@Column(nullable = false, length = 150)
 	private String nombre;
@@ -95,6 +107,18 @@ public class Producto {
 
 	public String getCodigoSku() {
 		return codigoSku;
+	}
+
+	public Categoria getCategoria() {
+		return categoria;
+	}
+
+	public void setCategoria(Categoria categoria) {
+		this.categoria = categoria;
+	}
+
+	public int getImagenVersion() {
+		return imagenVersion;
 	}
 
 	public String getNombre() {

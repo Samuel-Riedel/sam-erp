@@ -18,7 +18,10 @@ public record ProductoResponse(
 		int stockMinimo,
 		boolean stockBajo,
 		boolean activo,
-		OffsetDateTime creadoEn) {
+		OffsetDateTime creadoEn,
+		Long categoriaId,
+		String categoria,
+		int imagenVersion) {
 
 	public static ProductoResponse from(Producto producto) {
 		return new ProductoResponse(
@@ -30,7 +33,10 @@ public record ProductoResponse(
 				producto.getStockMinimo(),
 				producto.isStockBajo(),
 				producto.isActivo(),
-				producto.getCreadoEn());
+				producto.getCreadoEn(),
+				producto.getCategoria() == null ? null : producto.getCategoria().getId(),
+				producto.getCategoria() == null ? null : producto.getCategoria().getNombre(),
+				producto.getImagenVersion());
 	}
 
 }
