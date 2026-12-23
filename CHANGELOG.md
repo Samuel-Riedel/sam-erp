@@ -8,7 +8,7 @@ Fechas y horas de **Honduras**: es cuando quedó hecho el cambio, no cuando se p
 - **Arreglo**: un error corregido.
 
 ## 22/12/2026
-- 19:54 · **Cambio** · Los productos sin foto ahora muestran un dibujo (botella, galón, bolsa, atomizador, escoba, esponja o jabón) en vez de las iniciales. *(Pendiente de publicar)*
+- 19:54 · **Cambio** · Los productos sin foto ahora muestran un dibujo (botella, galón, bolsa, atomizador, escoba, esponja o jabón) en vez de las iniciales.
 - 19:26 · **Nuevo** · «Apariencia» (en «Más», o abajo del menú en la computadora): 17 combinaciones de colores y modo claro u oscuro. Cada aparato recuerda la suya.
 - 19:26 · **Cambio** · Colores nuevos de entrada (amarillo para vender), productos sin foto con un color por categoría y dibujo nuevo al vender.
 - 18:56 · **Nuevo** · Un dibujo de celebración al registrar una venta.
