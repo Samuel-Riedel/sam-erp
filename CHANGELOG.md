@@ -8,8 +8,8 @@ Fechas y horas de **Honduras**: es cuando quedó hecho el cambio, no cuando se p
 - **Arreglo**: un error corregido.
 
 ## 22/12/2026
-- 19:26 · **Nuevo** · «Apariencia» (en «Más», o abajo del menú en la computadora): 17 combinaciones de colores y modo claro u oscuro. Cada aparato recuerda la suya. *(Pendiente de publicar.)*
-- 19:26 · **Cambio** · Colores nuevos de entrada (amarillo para vender), productos sin foto con un color por categoría y dibujo nuevo al vender. *(Pendiente de publicar.)*
+- 19:26 · **Nuevo** · «Apariencia» (en «Más», o abajo del menú en la computadora): 17 combinaciones de colores y modo claro u oscuro. Cada aparato recuerda la suya.
+- 19:26 · **Cambio** · Colores nuevos de entrada (amarillo para vender), productos sin foto con un color por categoría y dibujo nuevo al vender.
 - 18:56 · **Nuevo** · Un dibujo de celebración al registrar una venta.
 - 18:41 · **Cambio** · Inicio nuevo: botones «Nueva venta» y «Recibir stock», ventas de hoy, stock bajo y agotados, y los clientes por contactar con el botón «Venderle».
 - 18:41 · **Nuevo** · Antes de registrar una venta, SAM pide confirmación.
