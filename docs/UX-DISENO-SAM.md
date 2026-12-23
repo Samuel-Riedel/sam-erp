@@ -48,21 +48,26 @@ Paletas: `treinta`, `azul`, `esmeralda`, `caribe`, `indigo`, `coral`, `lima`, `n
 - **Barra inferior fija (`#nav-inferior`, 5 pestañas exactas):**
   1. **Inicio** (`#/inicio`)
   2. **Inventario** (`#/inventario`)
-  3. **Vender** (`#/vender`) — **botón central protagonista**, círculo/pastilla elevada en `bg-marca-700 text-white` con ícono de carrito/canasta.
+  3. **Vender** (`#/vender`) — **botón central protagonista**, círculo/pastilla elevada en `bg-cta text-cta-texto` con ícono de carrito/canasta.
   4. **Clientes** (`#/clientes`)
   5. **Más** (`#/mas`) — vista menú limpia con accesos a:
      - *Resumen de ventas* (`#/resumen`)
      - *Historial de movimientos / Kardex* (`#/kardex`)
      - *Categorías* (solo `ADMIN` y `SUPER_USER`)
      - *Usuarios* (solo `ADMIN` y `SUPER_USER`)
-     - *Cambiar contraseña* y *Cerrar sesión*
+     - *Apariencia*, *Cambiar contraseña* y *Cerrar sesión*
+- **Indicador de ventana activa en móvil (aprobado — Opción A «Pastilla suave»):**
+  - Pestañas normales (`Inicio`, `Inventario`, `Clientes`, `Más`): el ícono activo queda envuelto en una cápsula redondeada (`48×28 px`, `rounded-full`) con fondo suave del color del tema (`color-mix` de `--s-acento` sobre `--s-superficie`: ~14 % en Claro, ~18 % en Oscuro), ícono en `--s-acento` con trazo reforzado (`stroke-width: 2.3`) y etiqueta en negrita (`font-bold`) en `--s-acento`. Al abrir subpantallas de `Más` (*Resumen*, *Historial*, *Usuarios*), la pestaña `Más` mantiene este estado activo.
+  - Botón central **Vender** cuando está activo (`#/vender`): el círculo elevado conserva `bg-cta text-cta-texto`, gana un aro exterior del color del tema (`--s-acento`) separado por el borde de superficie (`--s-superficie`) + ligero realce de escala (respetando `prefers-reduced-motion`), y la etiqueta `Vender` cambia a negrita en `--s-acento`.
+  - Respuesta táctil discreta al pulsar (`active:scale-95`, respetando `prefers-reduced-motion`).
+  - Funciona automáticamente en las **17 paletas** y en **Claro / Oscuro** usando los tokens del tema (sin colores fijos ni estilos inline).
 
 ### Adaptación en PC (`md:` / `lg:`)
 - La barra inferior desaparece (`md:hidden`) y se usa el **menú lateral izquierdo fijo (`#nav-lateral`, `w-60` o `w-64`)**.
 - En PC no es necesario esconder pantallas dentro de `Más`: el sidebar muestra todas las secciones visibles según rol:
-  - Botón destacado arriba del menú: **`+ Nueva venta`** (`#/vender`) en `bg-marca-700 text-white`.
-  - Enlaces principales: *Inicio*, *Inventario*, *Clientes*, *Resumen de ventas*, *Historial*, y *Usuarios* (solo `ADMIN` / `SUPER_USER`).
-  - Pie del sidebar: *Cambiar contraseña* y *Cerrar sesión*.
+  - Botón destacado arriba del menú: **`+ Nueva venta`** (`#/vender`) en `bg-cta text-cta-texto` (con aro `ring-acento` cuando está activo).
+  - Enlaces principales: *Inicio*, *Inventario*, *Clientes*, *Resumen de ventas*, *Historial*, y *Usuarios* (solo `ADMIN` / `SUPER_USER`). El enlace activo muestra fondo `bg-acento-suave`, ícono y texto en `--s-acento` y negrita (`font-semibold` / `font-bold`).
+  - Pie del sidebar: *Apariencia*, *Cambiar contraseña* y *Cerrar sesión*.
 - Contenedor principal con ancho máximo cómodo (`max-w-7xl mx-auto`) para evitar tarjetas estiradas en monitores grandes.
 
 ---
@@ -148,7 +153,7 @@ Reemplaza la fricción de elegir entre «salida de 1 producto» o «vender vario
 
 ---
 
-## 6. Plan de 4 Entregas para Claude (Móvil + PC juntos en cada entrega)
+## 6. Plan de Entregas para Claude (Móvil + PC juntos en cada entrega)
 
 Cada entrega debe compilar CSS (`npm run css`), pasar `mvn test` y actualizar `CHANGELOG.md` antes de pasar a la siguiente:
 
@@ -156,6 +161,7 @@ Cada entrega debe compilar CSS (`npm run css`), pasar `mvn test` y actualizar `C
 - [x] **Entrega 2 — Pantalla `Vender` (Móvil 2 pasos + PC pantalla dividida):** Catálogo visual con pastillas de categorías, cuadrícula/lista, toque `+1`, barra flotante móvil / panel fijo de canasta en PC, confirmación con cliente, pantalla de éxito con WhatsApp y soporte de pre-carga por URL.
 - [x] **Entrega 3 — Pantalla `Inventario` + `stockInicial`:** Contadores tocables, pastillas de categoría, tarjetas/tabla limpias con `+ Stock`, ficha de producto (modal móvil / drawer o modal PC), modo `+ Recibir stock` visual y soporte backend/frontend de `stockInicial` con tests.
 - [x] **Entrega 4 — Pantalla `Inicio` renovada:** Accesos rápidos (`+ Nueva venta`, `+ Recibir stock`), tarjetas de pulso (`Ventas hoy`, `Stock bajo`), layout en 2 columnas en PC para `Clientes por contactar`, botón directo **`Venderle`** precargando cliente y producto en `#/vender`, confirmación previa al vender y exclusión de ajustes manuales del resumen.
+- [x] **Entrega 5 — Estado activo visible en navegación (Opción A «Pastilla suave», Móvil + PC):** Corregir el conflicto de capas de Tailwind v4 (`@layer utilities` de `text-tenue` sobre `@layer components` de `[aria-current="page"]`), envolver los iconos de `#nav-inferior` en la cápsula suave `.nav-tab-icono` (fondo suave `--s-acento`, ícono y texto en `--s-acento` + negrita + trazo `2.3`), añadir aro activo `--s-acento` al botón central `Vender` (y al CTA del sidebar en PC), corregir el color activo del menú lateral PC, actualizar versión de caché en `sw.js`, compilar CSS (`npm run css`), verificar `mvn test` y anotar el cambio en `CHANGELOG.md`.
 
 ---
 

@@ -213,12 +213,35 @@
 }
 
 @layer components {
-  /* Sidebar link and phone tab; the active one gets aria-current="page" */
-  .nav-link[aria-current="page"] { @apply text-acento bg-acento-suave; }
-  .nav-link[aria-current="page"] svg { @apply text-acento; }
-  .nav-tab[aria-current="page"] { @apply text-acento; }
-  .nav-tab[aria-current="page"] > svg { @apply text-acento; }
-  .nav-cta[aria-current="page"] { @apply ring-2 ring-tinta ring-offset-2 ring-offset-superficie; }
+  /*
+   * Sidebar link and phone tab; the active one gets aria-current="page". Their colour, weight
+   * and shadow live only here: a utility class in the HTML or JS would always win over these.
+   */
+  .nav-link, .nav-tab { color: var(--s-tenue); font-weight: 500; transition: color 0.15s, background-color 0.15s; }
+  .nav-tab-icono { transition: background-color 0.15s; }
+  .nav-vender-circulo { box-shadow: 0 0 0 4px var(--s-superficie), 0 10px 15px -3px rgb(0 0 0 / 0.1); }
+  .nav-link:hover:not([aria-current="page"]) { background-color: var(--s-superficie-alt); }
+
+  /* Phone: soft capsule behind the icon (option A) */
+  .nav-tab[aria-current="page"] { @apply font-bold text-acento; }
+  .nav-tab[aria-current="page"] .nav-tab-icono { background-color: color-mix(in srgb, var(--s-acento) 14%, var(--s-superficie)); }
+  [data-modo="oscuro"] .nav-tab[aria-current="page"] .nav-tab-icono { background-color: color-mix(in srgb, var(--s-acento) 18%, var(--s-superficie)); }
+  .nav-tab[aria-current="page"] .nav-tab-icono svg { stroke-width: 2.3; }
+  /* "Vender": keeps its colours and gains a ring of the theme's colour */
+  .nav-tab[aria-current="page"] .nav-vender-circulo {
+    box-shadow: 0 0 0 3px var(--s-superficie), 0 0 0 5.5px var(--s-acento), 0 10px 20px -4px rgb(0 0 0 / 0.25);
+  }
+
+  /* Computer: sidebar */
+  .nav-link[aria-current="page"] { @apply bg-acento-suave font-semibold text-acento; }
+  .nav-link[aria-current="page"] svg { stroke-width: 2.2; }
+  .nav-cta[aria-current="page"] { @apply ring-2 ring-acento ring-offset-2 ring-offset-superficie; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .nav-link, .nav-tab { transition: color 0.15s, background-color 0.15s, transform 0.15s; }
+    .nav-link:active, .nav-tab:active { transform: scale(0.95); }
+    .nav-tab[aria-current="page"] .nav-vender-circulo { transform: translateY(-2px) scale(1.06); }
+  }
 }
 
 /* A small "pop" for the picture of "¡Venta registrada!"; still for people who ask for less motion. */

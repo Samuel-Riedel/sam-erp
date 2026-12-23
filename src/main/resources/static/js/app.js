@@ -201,23 +201,22 @@ function pintarMenus() {
 
 	for (const seccion of BARRA_LATERAL.map(buscar).filter(Boolean)) {
 		const enlace = crearEnlace(seccion,
-			'nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-tenue hover:bg-superficie-alt');
+			'nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm');
 		enlace.append(seccion.titulo);
 		lateral.append(enlace);
 	}
 
 	for (const seccion of BARRA_INFERIOR.map(buscar)) {
 		const enlace = crearEnlace(seccion,
-			'nav-tab flex min-h-14 flex-1 flex-col items-center justify-end gap-0.5 pb-1.5 pt-1 text-[11px] font-medium text-tenue');
-		if (seccion.id === 'vender') {
-			// The star of the bar: a raised round button.
-			const icono = enlace.firstElementChild;
-			icono.classList.replace('text-tenue', 'text-cta-texto');
-			const circulo = document.createElement('span');
-			circulo.className = '-mt-6 flex h-12 w-12 items-center justify-center rounded-full bg-cta shadow-lg ring-4 ring-superficie';
-			circulo.append(icono);
-			enlace.append(circulo);
-		}
+			'nav-tab flex min-h-14 flex-1 flex-col items-center justify-end gap-0.5 pb-1.5 pt-1 text-[11px]');
+		const icono = enlace.firstElementChild;
+		const marco = document.createElement('span');
+		// "vender" is the star of the bar: a raised round button. The others get a soft capsule when active.
+		marco.className = seccion.id === 'vender'
+			? 'nav-vender-circulo -mt-6 flex h-12 w-12 items-center justify-center rounded-full bg-cta text-cta-texto'
+			: 'nav-tab-icono flex h-7 w-12 items-center justify-center rounded-full';
+		marco.append(icono);
+		enlace.append(marco);
 		enlace.append(seccion.corto ?? seccion.titulo);
 		inferior.append(enlace);
 	}

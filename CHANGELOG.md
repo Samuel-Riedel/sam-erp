@@ -7,6 +7,9 @@ Fechas y horas de **Honduras**: es cuando quedó hecho el cambio, no cuando se p
 - **Cambio**: algo que ahora funciona distinto.
 - **Arreglo**: un error corregido.
 
+## 23/12/2026
+- 14:31 · **Cambio** · Ahora se ve claramente en qué pantalla está: el botón del menú de la pantalla abierta se resalta, también el de Vender. *(Pendiente de publicar.)*
+
 ## 22/12/2026
 - 19:54 · **Cambio** · Los productos sin foto ahora muestran un dibujo (botella, galón, bolsa, atomizador, escoba, esponja o jabón) en vez de las iniciales.
 - 19:26 · **Nuevo** · «Apariencia» (en «Más», o abajo del menú en la computadora): 17 combinaciones de colores y modo claro u oscuro. Cada aparato recuerda la suya.
