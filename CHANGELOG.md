@@ -8,6 +8,9 @@ Fechas y horas de **Honduras**: es cuando quedó hecho el cambio, no cuando se p
 - **Arreglo**: un error corregido.
 
 ## 22/12/2026
+- 18:41 · **Cambio** · Inicio nuevo: botones «Nueva venta» y «Recibir stock», ventas de hoy, stock bajo y agotados, y los clientes por contactar con el botón «Venderle». *(Pendiente de publicar.)*
+- 18:41 · **Nuevo** · Antes de registrar una venta, SAM pide confirmación. *(Pendiente de publicar.)*
+- 18:41 · **Arreglo** · Los ajustes manuales (envases rotos, conteos) ya no cuentan como ventas en el resumen. *(Pendiente de publicar.)*
 - 18:30 · **Cambio** · «Inventario» más limpio: contadores Todos, Bajo y Agotados, un solo botón «+ Stock» en cada producto y, al tocarlo, su ficha con las demás acciones. *(Pendiente de publicar.)*
 - 18:30 · **Nuevo** · Al crear un producto se puede poner el stock que ya tiene; queda anotado en el historial. *(Pendiente de publicar.)*
 - 18:30 · **Nuevo** · «Ajuste / salida manual» en la ficha del producto, para envases rotos o conteos mal hechos. *(Pendiente de publicar.)*

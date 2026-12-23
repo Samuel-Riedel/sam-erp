@@ -14,7 +14,7 @@ import {
 } from './api.js';
 import { iniciarReloj } from './honduras.js';
 import { ponerCabecera, protegerSalida, puedeSalir } from './dom.js';
-import { pintarPanelRecompras } from './inicio.js';
+import { pintarInicio } from './inicio.js';
 import { pintarInventario } from './inventario.js';
 import { pintarKardex } from './kardex.js';
 import { pintarClientes } from './clientes.js';
@@ -321,13 +321,5 @@ function pintarSeccion(seccion, parametros) {
 	}
 
 	// inicio
-	const saludo = document.createElement('h2');
-	saludo.className = 'mb-4 text-xl font-semibold text-slate-900';
-	saludo.textContent = `Hola, ${primerNombre(usuario.nombre)}`;
-	contenido.append(saludo);
-	pintarPanelRecompras(contenido);
-}
-
-function primerNombre(nombre) {
-	return nombre.split(/[\s(]/)[0] || nombre;
+	pintarInicio(contenido, usuario);
 }

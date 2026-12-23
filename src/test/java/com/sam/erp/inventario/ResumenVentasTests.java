@@ -106,6 +106,26 @@ class ResumenVentasTests {
 	}
 
 	@Test
+	void manualAdjustmentsAreNotSales() throws Exception {
+		salida("Ajuste manual");
+		salida("Ajuste manual: envase roto");
+		salida("Venta en la tienda");
+		vender(1);
+
+		resumen("?desde=2000-01-01&hasta=2100-01-01")
+				.andExpect(jsonPath("$.totalVentas").value(2))
+				.andExpect(jsonPath("$.ventasSinCliente").value(1))
+				.andExpect(jsonPath("$.clientes.length()").value(1));
+	}
+
+	private void salida(String motivo) throws Exception {
+		mvc.perform(post("/api/inventario/movimientos").header(HttpHeaders.AUTHORIZATION, token)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"productoId\":1,\"tipoMovimiento\":\"SALIDA\",\"cantidad\":1,\"motivo\":\"" + motivo + "\"}"))
+				.andExpect(status().isCreated());
+	}
+
+	@Test
 	void bothDaysAreIncludedInHondurasTime() throws Exception {
 		venta("2026-11-30T23:59:00-06:00");
 		venta("2026-12-01T00:00:00-06:00");

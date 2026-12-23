@@ -72,8 +72,8 @@
    - Izquierda (primario teal sólido): **`+ Nueva venta`** → navega a `#/vender`.
    - Derecha (blanco con borde teal): **`+ Recibir stock`** → abre el flujo visual de entrada de mercadería.
 3. **Franja compacta de pulso del día (2 tarjetas):**
-   - **`Ventas hoy`** (consulta `GET /api/inventario/ventas/resumen?desde=HOY&hasta=HOY`, tocable → `#/resumen`).
-   - **`Stock bajo`** (consulta `GET /api/productos?stockBajo=true`, número en ámbar si `> 0`, tocable → `#/inventario?filtro=bajo`).
+   - **`Ventas hoy`** (consulta `GET /api/inventario/ventas/resumen?desde=HOY&hasta=HOY`, excluyendo ajustes manuales, tocable → `#/resumen`).
+   - **`Stock bajo`** (coincide con el contador `Bajo` de `Inventario`: activos con `stockActual > 0` y `stockBajo`, en ámbar si `> 0`, tocable → `#/inventario?filtro=bajo`; si además hay agotados, mostrar una línea discreta roja `"X agotados"` y si solo hay agotados abrir `#/inventario?filtro=agotados`).
 4. **Panel `Clientes por contactar` (recompras pendientes):**
    - Encabezado con contador en badge.
    - Cada tarjeta muestra nombre + `(CLI-XXXX)`, badge de urgencia (`Atrasado` rojo / `Hoy` ámbar / `Próximo` celeste), último producto y cantidad.
@@ -102,6 +102,7 @@ Reemplaza la fricción de elegir entre «salida de 1 producto» o «vender vario
   - Tarjeta **`Cliente (opcional)`** reutilizando `crearSelectorCliente` (búsqueda + `+ Cliente nuevo` inline) con aviso `"Próxima recompra en X días"`.
   - Enlace discreto **`+ Agregar nota (opcional)`** que despliega el campo `motivo` solo si hace falta.
   - Botón principal abajo: **`Confirmar venta (X uds)`** + pista sutil `"Listo para compartir por WhatsApp"`.
+  - **Confirmación previa antes de guardar (protege el kardex inmutable):** al pulsar `Confirmar venta`, mostrar diálogo `confirmar(...)` con resumen claro (*"¿Confirmar esta venta?"*, productos/unidades y cliente o *"Sin cliente"*) y botones `Cancelar` / `Sí, registrar venta`. Solo al confirmar se envía `POST /api/inventario/pedidos`.
 - **Paso 3 — Pantalla de éxito (`Venta registrada`):**
   - Resumen limpio de lo vendido con 3 acciones:
     1. **`Compartir por WhatsApp`** (arma el detalle de productos/cantidades usando `telefono.js`: abre WhatsApp al número del cliente si tiene teléfono, o permite copiar/abrir WhatsApp para elegir contacto).
@@ -148,7 +149,15 @@ Reemplaza la fricción de elegir entre «salida de 1 producto» o «vender vario
 
 Cada entrega debe compilar CSS (`npm run css`), pasar `mvn test` y actualizar `CHANGELOG.md` antes de pasar a la siguiente:
 
-1. **Entrega 1 — Navegación y base visual:** Barra inferior móvil (5 pestañas con `Vender` al centro) + vista `Más` + sidebar PC con botón destacado `+ Nueva venta` + vocabulario actualizado + placeholders de foto en `fotos.js` + ruta `#/vender`.
-2. **Entrega 2 — Pantalla `Vender` (Móvil 2 pasos + PC pantalla dividida):** Catálogo visual con pastillas de categorías, cuadrícula/lista, toque `+1`, barra flotante móvil / panel fijo de canasta en PC, confirmación con cliente, pantalla de éxito con WhatsApp y soporte de pre-carga por URL.
-3. **Entrega 3 — Pantalla `Inventario` + `stockInicial`:** Contadores tocables, pastillas de categoría, tarjetas/tabla limpias con `+ Stock`, ficha de producto (modal móvil / drawer o modal PC), modo `+ Recibir stock` visual y soporte backend/frontend de `stockInicial` con tests.
-4. **Entrega 4 — Pantalla `Inicio` renovada:** Accesos rápidos (`+ Nueva venta`, `+ Recibir stock`), tarjetas de pulso (`Ventas hoy`, `Stock bajo`), layout en 2 columnas en PC para `Clientes por contactar` y botón directo **`Venderle`** precargando cliente y producto en `#/vender`.
+- [x] **Entrega 1 — Navegación y base visual:** Barra inferior móvil (5 pestañas con `Vender` al centro) + vista `Más` + sidebar PC con botón destacado `+ Nueva venta` + vocabulario actualizado + placeholders de foto en `fotos.js` + ruta `#/vender`.
+- [x] **Entrega 2 — Pantalla `Vender` (Móvil 2 pasos + PC pantalla dividida):** Catálogo visual con pastillas de categorías, cuadrícula/lista, toque `+1`, barra flotante móvil / panel fijo de canasta en PC, confirmación con cliente, pantalla de éxito con WhatsApp y soporte de pre-carga por URL.
+- [x] **Entrega 3 — Pantalla `Inventario` + `stockInicial`:** Contadores tocables, pastillas de categoría, tarjetas/tabla limpias con `+ Stock`, ficha de producto (modal móvil / drawer o modal PC), modo `+ Recibir stock` visual y soporte backend/frontend de `stockInicial` con tests.
+- [x] **Entrega 4 — Pantalla `Inicio` renovada:** Accesos rápidos (`+ Nueva venta`, `+ Recibir stock`), tarjetas de pulso (`Ventas hoy`, `Stock bajo`), layout en 2 columnas en PC para `Clientes por contactar`, botón directo **`Venderle`** precargando cliente y producto en `#/vender`, confirmación previa al vender y exclusión de ajustes manuales del resumen.
+
+---
+
+## 7. Ideas visuales futuras (To-Do sin prioridad — no oficial)
+
+> Ideas de arte / pulido visual para explorar después con calma. No bloquean la salida a producción.
+
+- [ ] **Arte / celebración estilo Glovo en la pantalla `"¡Venta registrada!"` (`vender.js`):** Agregar una ilustración o animación ligera y simpática (productos/bolsa de limpieza saliendo como celebración o confeti suave en la paleta teal de SAM) encima del mensaje de venta completada, para que cerrar una venta se sienta gratificante y visualmente atractivo sin alentar la app.

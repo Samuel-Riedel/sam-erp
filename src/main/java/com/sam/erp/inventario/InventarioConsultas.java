@@ -102,6 +102,7 @@ public class InventarioConsultas {
 	 * a null customer counts the sales without one. A sale of several products
 	 * is saved in one transaction, so its lines share the same moment and user
 	 * and count once.
+	 * A manual exit ("Ajuste manual", breakage or a wrong count) is not a sale.
 	 */
 	public List<ClienteVentas> ventasPorCliente(LocalDate desde, LocalDate hasta) {
 		MapSqlParameterSource params = new MapSqlParameterSource()
@@ -113,6 +114,7 @@ public class InventarioConsultas {
 				FROM movimientos_inventario m
 				LEFT JOIN clientes c ON c.id = m.cliente_id
 				WHERE m.tipo_movimiento = 'SALIDA'
+				  AND (m.motivo IS NULL OR (m.motivo <> 'Ajuste manual' AND m.motivo NOT LIKE 'Ajuste manual:%'))
 				  AND m.fecha_movimiento >= :inicio
 				  AND m.fecha_movimiento < :fin
 				GROUP BY c.id, c.codigo_cliente, c.nombre

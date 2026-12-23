@@ -11,7 +11,7 @@
 
 import { api } from './api.js';
 import { pastillasCategorias } from './categorias.js';
-import { avisar, el, notaPlegable, ponerCabecera, protegerSalida } from './dom.js';
+import { avisar, confirmar, el, notaPlegable, ponerCabecera, protegerSalida } from './dom.js';
 import { foto, miniatura } from './fotos.js';
 import { fechaCorta, hoyHonduras } from './honduras.js';
 import { crearSelectorCliente } from './inventario.js';
@@ -37,6 +37,7 @@ export function pintarVender(contenedor, parametros) {
 	let cliente = null;
 	let paso = 1;
 	let guardando = false;
+	let enviando = false;
 	let cargado = false;
 	let vista = localStorage.getItem(CLAVE_VISTA) === 'lista' ? 'lista' : 'cuadricula';
 	/** Controls on screen, updated in place so typing a quantity never loses the focus. */
@@ -261,7 +262,7 @@ export function pintarVender(contenedor, parametros) {
 		total.hidden = unidades === 0;
 		vacio.hidden = unidades > 0;
 		recompra.textContent = cliente ? `Próxima recompra en ${cliente.frecuenciaRecompraDias} días.` : '';
-		confirmarVenta.textContent = guardando ? 'Guardando…'
+		confirmarVenta.textContent = enviando ? 'Guardando…'
 			: `Confirmar venta${unidades > 0 ? ` (${unidadesTexto(unidades)})` : ''}`;
 		confirmarVenta.disabled = guardando || unidades === 0;
 		textoBarra.textContent = `Ver canasta · ${unidadesTexto(unidades)}`;
@@ -324,6 +325,17 @@ export function pintarVender(contenedor, parametros) {
 			if (!venta) {
 				return; // the new customer card says what to fix
 			}
+			const quien = venta.clienteNuevo ?? cliente;
+			const unidades = pedido.reduce((suma, l) => suma + l.cantidad, 0);
+			const seguro = await confirmar('¿Confirmar esta venta?',
+				`${pedido.length} ${pedido.length === 1 ? 'producto' : 'productos'}, ${unidades} ${unidades === 1 ? 'unidad' : 'unidades'}. `
+					+ (quien ? `Cliente: ${quien.nombre}.` : 'Sin cliente anotado.'),
+				'Sí, registrar venta');
+			if (!seguro || !raiz.isConnected) {
+				return;
+			}
+			enviando = true;
+			actualizarTotales();
 			await api('/api/inventario/pedidos', {
 				method: 'POST',
 				body: {
@@ -346,9 +358,11 @@ export function pintarVender(contenedor, parametros) {
 			error.hidden = false;
 			// someone else may have sold meanwhile: show the stock as it is now
 			guardando = false;
+			enviando = false;
 			await cargarProductos().catch(() => {});
 		} finally {
 			guardando = false;
+			enviando = false;
 			actualizarTotales();
 		}
 	}
