@@ -12,7 +12,7 @@
  *
  * Changing VERSION (and the file list) cleans the old cache on the next visit.
  */
-const VERSION = 'sam-v23';
+const VERSION = 'sam-v24';
 
 const ARCHIVOS = [
 	'/',
@@ -39,6 +39,7 @@ const ARCHIVOS = [
 	'/js/usuarios.js',
 	'/js/telefono.js',
 	'/img/icono.svg',
+	'/img/venta-lista.jpg',
 	'/img/icono-192.png',
 	'/img/icono-512.png',
 	'/img/apple-touch-icon.png',

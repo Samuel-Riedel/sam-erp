@@ -160,4 +160,4 @@ Cada entrega debe compilar CSS (`npm run css`), pasar `mvn test` y actualizar `C
 
 > Ideas de arte / pulido visual para explorar después con calma. No bloquean la salida a producción.
 
-- [ ] **Arte / celebración estilo Glovo en la pantalla `"¡Venta registrada!"` (`vender.js`):** Agregar una ilustración o animación ligera y simpática (productos/bolsa de limpieza saliendo como celebración o confeti suave en la paleta teal de SAM) encima del mensaje de venta completada, para que cerrar una venta se sienta gratificante y visualmente atractivo sin alentar la app.
+- [ ] **Arte / celebración estilo Glovo en la pantalla `"¡Venta registrada!"` (`vender.js`):** Mostrar el arte optimizado [`/img/venta-lista.jpg`](../src/main/resources/static/img/venta-lista.jpg) (360×360 Retina, ~22 KB, fondo blanco limpio) con micro-animación CSS suave de entrada (escala + pequeño rebote respetando `prefers-reduced-motion`) encima del título `¡Venta registrada!`. Referencia visual aprobada: [`docs/sam_venta_registrada_arte.jpg`](./sam_venta_registrada_arte.jpg).

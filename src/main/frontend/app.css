@@ -30,3 +30,13 @@
   .nav-tab[aria-current="page"] > svg { @apply text-marca-600; }
   .nav-cta[aria-current="page"] { @apply bg-marca-900 ring-2 ring-marca-500 ring-offset-2; }
 }
+
+/* A small "pop" for the picture of "¡Venta registrada!"; still for people who ask for less motion. */
+@keyframes arte-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  65% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .arte-exito { animation: arte-pop 0.45s ease-out both; }
+}

@@ -8,6 +8,7 @@ Fechas y horas de **Honduras**: es cuando quedó hecho el cambio, no cuando se p
 - **Arreglo**: un error corregido.
 
 ## 22/12/2026
+- 18:56 · **Nuevo** · Un dibujo de celebración al registrar una venta. *(Pendiente de publicar.)*
 - 18:41 · **Cambio** · Inicio nuevo: botones «Nueva venta» y «Recibir stock», ventas de hoy, stock bajo y agotados, y los clientes por contactar con el botón «Venderle». *(Pendiente de publicar.)*
 - 18:41 · **Nuevo** · Antes de registrar una venta, SAM pide confirmación. *(Pendiente de publicar.)*
 - 18:41 · **Arreglo** · Los ajustes manuales (envases rotos, conteos) ya no cuentan como ventas en el resumen. *(Pendiente de publicar.)*

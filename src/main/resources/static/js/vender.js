@@ -509,6 +509,10 @@ function dialogoExito(vendido, { nueva, inicio }) {
 		class: 'm-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl bg-white p-0 shadow-xl backdrop:bg-slate-900/50',
 		'aria-label': 'Venta registrada',
 	}, el('div', 'space-y-3 p-5',
+		el('img', {
+			src: '/img/venta-lista.jpg', alt: '', width: 144, height: 144,
+			class: 'arte-exito mx-auto h-36 w-36 object-contain',
+		}),
 		el('h2', 'text-center text-xl font-bold text-marca-800', '¡Venta registrada!'),
 		vendido.cliente && el('p', 'text-center text-sm text-slate-600', vendido.cliente.nombre),
 		el('ul', 'divide-y divide-slate-100 rounded-xl bg-slate-50 px-3', ...vendido.lineas.map((l) =>
