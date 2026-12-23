@@ -18,13 +18,18 @@ export function iniciales(nombre) {
 
 /** Small square photo of a product; without one, a box with its initials so lists stay aligned. */
 export function miniatura(p) {
+	return foto(p, 'h-14 w-14 shrink-0', 'text-base');
+}
+
+/** The same at any size: {@code tamano} are the box classes, {@code letra} the size of the initials. */
+export function foto(p, tamano, letra) {
 	if (!p.imagenVersion) {
 		return el('span', {
-			class: 'flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-marca-50 text-base font-bold text-marca-700',
+			class: `flex items-center justify-center rounded-xl bg-marca-50 font-bold text-marca-700 ${letra} ${tamano}`,
 			'aria-hidden': 'true',
 		}, iniciales(p.nombre));
 	}
-	const imagen = el('img', { alt: '', class: 'h-14 w-14 shrink-0 rounded-xl bg-marca-50 object-cover' });
+	const imagen = el('img', { alt: '', class: `block rounded-xl bg-marca-50 object-cover ${tamano}` });
 	const clave = `${p.id}:${p.imagenVersion}`;
 	if (!cargadas.has(clave)) {
 		cargadas.set(clave, api(`/api/productos/${encodeURIComponent(p.id)}/imagen`).then((r) => r.datos));

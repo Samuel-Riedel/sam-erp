@@ -87,6 +87,53 @@ export function confirmar(titulo, texto, textoSi, { peligro = false } = {}) {
 /** Folds an optional field away under "+ Agregar nota (opcional)". */
 export function notaPlegable(campo) {
 	return el('details', null,
-		el('summary', 'cursor-pointer py-1 text-sm font-medium text-marca-700', '+ Agregar nota (opcional)'),
+		el('summary', 'cursor-pointer list-none [&::-webkit-details-marker]:hidden py-1 text-sm font-medium text-marca-700', '+ Agregar nota (opcional)'),
 		el('div', 'mt-1', campo));
 }
+
+/**
+ * Title of the top bar and its "←" button. {@code volver} null hides the arrow;
+ * {@code hasta} is the screen size from which the arrow is not needed.
+ */
+export function ponerCabecera(titulo, volver = null, hasta = 'md') {
+	document.getElementById('titulo-seccion').textContent = titulo;
+	const boton = document.getElementById('boton-volver');
+	boton.hidden = !volver;
+	boton.onclick = volver;
+	boton.classList.toggle('md:hidden', hasta === 'md');
+	boton.classList.toggle('lg:hidden', hasta === 'lg');
+}
+
+// --- unsaved work -------------------------------------------------------------
+
+let pendiente = null;
+
+/** A screen with unsaved work says how to check it; null when there is none. */
+export function protegerSalida(hayPendiente) {
+	pendiente = hayPendiente;
+}
+
+export function hayTrabajoPendiente() {
+	return Boolean(pendiente?.());
+}
+
+/** Asks before throwing unsaved work away. True when it is fine to leave. */
+export async function puedeSalir() {
+	if (!hayTrabajoPendiente()) {
+		return true;
+	}
+	const si = await confirmar('¿Salir sin confirmar la venta?',
+		'Se perderán los productos de la canasta.', 'Salir y vaciar', { peligro: true });
+	if (si) {
+		pendiente = null;
+	}
+	return si;
+}
+
+// Reload or close the tab: the browser shows its own warning.
+globalThis.addEventListener?.('beforeunload', (evento) => {
+	if (hayTrabajoPendiente()) {
+		evento.preventDefault();
+		evento.returnValue = '';
+	}
+});

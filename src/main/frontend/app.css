@@ -28,4 +28,5 @@
   .nav-link[aria-current="page"] svg { @apply text-marca-600; }
   .nav-tab[aria-current="page"] { @apply text-marca-700; }
   .nav-tab[aria-current="page"] > svg { @apply text-marca-600; }
+  .nav-cta[aria-current="page"] { @apply bg-marca-900 ring-2 ring-marca-500 ring-offset-2; }
 }

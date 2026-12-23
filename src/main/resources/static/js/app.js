@@ -13,6 +13,7 @@ import {
 	ApiError, EVENTO_SESION_EXPIRADA, cerrarSesion, iniciarSesion, leerSesion, refrescarUsuario,
 } from './api.js';
 import { iniciarReloj } from './honduras.js';
+import { ponerCabecera, protegerSalida, puedeSalir } from './dom.js';
 import { pintarPanelRecompras } from './inicio.js';
 import { pintarInventario } from './inventario.js';
 import { pintarKardex } from './kardex.js';
@@ -49,12 +50,19 @@ const BARRA_LATERAL = ['inicio', 'inventario', 'clientes', 'resumen', 'kardex', 
 const $ = (id) => document.getElementById(id);
 
 let usuario = null;
+let hashActual = location.hash;
+let seccionActual = null;
+let volverDeKardex = 'mas';
+/** Last main tab visited: where the "←" of "Más" goes back to (an installed iPhone app has no back button). */
+let ultimaPestana = 'inicio';
 
 // --- start --------------------------------------------------------------------
 
 iniciarReloj();
 window.addEventListener(EVENTO_SESION_EXPIRADA, () => mostrarLogin('Su sesión terminó. Vuelva a entrar.'));
-window.addEventListener('hashchange', mostrarSeccionActual);
+window.addEventListener('hashchange', alCambiarRuta);
+// A screen tidied its own address (no hashchange): remember it.
+window.addEventListener('sam:ruta', () => { hashActual = location.hash; });
 $('form-login').addEventListener('submit', alEnviarLogin);
 document.querySelectorAll('[data-accion="salir"]').forEach((boton) => boton.addEventListener('click', salir));
 document.querySelectorAll('[data-accion="cuenta"]').forEach((boton) => boton.addEventListener('click',
@@ -99,6 +107,7 @@ async function arrancar() {
 
 function mostrarLogin(mensaje) {
 	usuario = null;
+	protegerSalida(null);
 	document.title = 'SAM';
 	$('vista-cargando').hidden = true;
 	$('vista-app').hidden = true;
@@ -142,7 +151,10 @@ function mostrarErrorLogin(mensaje) {
 	caja.hidden = !mensaje;
 }
 
-function salir() {
+async function salir() {
+	if (!await puedeSalir()) {
+		return;
+	}
 	cerrarSesion();
 	history.replaceState(null, '', '#/inicio');
 	mostrarLogin();
@@ -219,6 +231,20 @@ function crearEnlace(seccion, clases) {
 	return enlace;
 }
 
+/** Leaving a screen with unsaved work (the sale basket) asks first. */
+async function alCambiarRuta() {
+	const destino = location.hash;
+	if (destino !== hashActual && usuario) {
+		// Stay where we were while the question is on screen.
+		history.replaceState(null, '', hashActual);
+		if (!await puedeSalir()) {
+			return;
+		}
+		history.replaceState(null, '', destino);
+	}
+	mostrarSeccionActual();
+}
+
 /** Shows the screen named in the hash; unknown or not allowed → Inicio. */
 function mostrarSeccionActual() {
 	if (!usuario) {
@@ -234,7 +260,19 @@ function mostrarSeccionActual() {
 
 	// On the phone, screens reached through "Más" keep that tab highlighted.
 	const pestana = BARRA_INFERIOR.includes(seccion.id) ? seccion.id : 'mas';
-	document.querySelectorAll('.nav-link, .nav-tab').forEach((enlace) => {
+	hashActual = location.hash;
+	// "← " on the phone: screens opened from "Más" go back there, and the history
+	// opened from a product goes back to Inventario.
+	if (seccion.id === 'kardex' && seccionActual !== 'kardex') {
+		volverDeKardex = seccionActual === 'inventario' ? 'inventario' : 'mas';
+	}
+	seccionActual = seccion.id;
+	if (seccion.id !== 'mas' && BARRA_INFERIOR.includes(seccion.id)) {
+		ultimaPestana = seccion.id;
+	}
+	protegerSalida(null);
+
+	document.querySelectorAll('.nav-link, .nav-tab, .nav-cta').forEach((enlace) => {
 		const activa = enlace.classList.contains('nav-tab') ? pestana : seccion.id;
 		if (enlace.dataset.seccion === activa) {
 			enlace.setAttribute('aria-current', 'page');
@@ -242,7 +280,8 @@ function mostrarSeccionActual() {
 			enlace.removeAttribute('aria-current');
 		}
 	});
-	$('titulo-seccion').textContent = seccion.titulo;
+	const destino = { mas: ultimaPestana, resumen: 'mas', usuarios: 'mas', kardex: volverDeKardex }[seccion.id];
+	ponerCabecera(seccion.titulo, destino ? () => { location.hash = `#/${destino}`; } : null);
 	document.title = `${seccion.titulo} · SAM`;
 	pintarSeccion(seccion, parametros);
 }
@@ -252,7 +291,7 @@ function pintarSeccion(seccion, parametros) {
 	contenido.replaceChildren();
 
 	if (seccion.id === 'vender') {
-		pintarVender(contenido);
+		pintarVender(contenido, parametros);
 		return;
 	}
 	if (seccion.id === 'mas') {

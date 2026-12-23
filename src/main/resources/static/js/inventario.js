@@ -105,7 +105,7 @@ export function pintarInventario(contenedor, actual) {
 	inactivos.addEventListener('change', cargar);
 	nuevo.addEventListener('click', () => abrirFormularioProducto(null, cargar));
 	botonCategorias.addEventListener('click', () => abrirCategorias(categoria.recargar));
-	venderVarios.addEventListener('click', () => abrirPedido('SALIDA', cargar));
+	venderVarios.addEventListener('click', () => { location.hash = '#/vender'; });
 	entradaVarios.addEventListener('click', () => abrirPedido('ENTRADA', cargar));
 
 	lista.append(el('p', 'text-sm text-slate-500', 'Cargando…'));
@@ -604,5 +604,5 @@ export function crearSelectorCliente(alCambiar) {
 		const clienteNuevo = await ficha.revisar();
 		return clienteNuevo && { clienteNuevo };
 	};
-	return { nodo, prepararVenta };
+	return { nodo, prepararVenta, elegir };
 }

@@ -127,7 +127,9 @@ export function enlaceWhatsApp(numero, mensaje = '', esMovil = pareceMovil()) {
 	if (esMovil) {
 		return `https://wa.me/${numero}${texto ? `?text=${texto}` : ''}`;
 	}
-	return `https://web.whatsapp.com/send?phone=${numero}${texto ? `&text=${texto}` : ''}`;
+	// Without a number WhatsApp asks which chat to send the text to.
+	const consulta = [numero && `phone=${numero}`, texto && `text=${texto}`].filter(Boolean).join('&');
+	return `https://web.whatsapp.com/send?${consulta}`;
 }
 
 /** Same name for every WhatsApp link, so the PC reuses one WhatsApp Web tab instead of opening many. */

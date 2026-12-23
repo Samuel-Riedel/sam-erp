@@ -30,6 +30,44 @@ export function filtroCategorias(alCambiar) {
 	return { nodo: filtro, recargar, coincide: (p) => !filtro.value || String(p.categoriaId) === filtro.value };
 }
 
+/**
+ * The same filter as a row of pills that scrolls sideways: "Todas", "Casa"...
+ * Same shape as {@link filtroCategorias}; hidden while there are no categories.
+ */
+export function pastillasCategorias(alCambiar) {
+	const nodo = el('div', { class: 'flex gap-2 overflow-x-auto p-0.5', role: 'group', 'aria-label': 'Filtrar por categoría' });
+	nodo.hidden = true;
+	let elegida = '';
+	let categorias = [];
+	const pintar = () => {
+		nodo.replaceChildren(...[{ id: '', nombre: 'Todas' }, ...categorias].map((c) => {
+			const activa = String(c.id) === elegida;
+			const boton = el('button', {
+				type: 'button', 'aria-pressed': String(activa),
+				class: `h-10 shrink-0 rounded-full px-4 text-sm font-medium ${activa
+					? 'bg-marca-700 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'}`,
+			}, c.nombre);
+			boton.addEventListener('click', () => {
+				elegida = String(c.id);
+				pintar();
+				alCambiar();
+			});
+			return boton;
+		}));
+	};
+	const recargar = async () => {
+		try {
+			categorias = await api('/api/categorias');
+			pintar();
+			nodo.hidden = categorias.length === 0;
+		} catch {
+			// the filter is optional: the product list still works
+		}
+	};
+	recargar();
+	return { nodo, recargar, coincide: (p) => !elegida || String(p.categoriaId) === elegida };
+}
+
 /** Three letters suggested from the name: "Vehículo" -> "VEH". */
 function sugerirLetras(nombre) {
 	return nombre.normalize('NFD').replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase();
