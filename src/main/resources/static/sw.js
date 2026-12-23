@@ -12,7 +12,7 @@
  *
  * Changing VERSION (and the file list) cleans the old cache on the next visit.
  */
-const VERSION = 'sam-v26';
+const VERSION = 'sam-v27';
 
 const ARCHIVOS = [
 	'/',

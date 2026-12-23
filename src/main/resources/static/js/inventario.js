@@ -236,7 +236,7 @@ function ficha(p, acciones, cerrar = () => {}) {
 
 	return el('div', 'space-y-3',
 		el('div', 'flex items-start gap-3',
-			fotoProducto(p, 'h-20 w-20 shrink-0', 'text-xl'),
+			fotoProducto(p, 'h-20 w-20 shrink-0'),
 			el('div', 'min-w-0 flex-1',
 				el('h2', 'break-words text-lg font-semibold text-tinta', p.nombre),
 				el('p', 'text-xs text-tenue', detalle(p), p.categoria ? ` · ${p.categoria}` : ''),

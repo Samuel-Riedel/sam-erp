@@ -173,7 +173,7 @@ export function pintarVender(contenedor, parametros) {
 			'aria-label': agotado ? `${p.nombre}, agotado` : `Añadir ${p.nombre}`,
 			class: `w-full text-left disabled:cursor-not-allowed ${enLista ? 'flex min-w-0 items-center gap-3' : 'block'}`,
 		},
-		enLista ? miniatura(p) : foto(p, 'aspect-[4/3] w-full', 'text-2xl'),
+		enLista ? miniatura(p) : foto(p, 'aspect-[4/3] w-full'),
 		el('span', enLista ? 'block min-w-0 flex-1' : 'mt-2 block',
 			el('span', 'block break-words text-sm font-semibold leading-snug text-tinta', p.nombre),
 			el('span', 'mt-0.5 block text-xs text-tenue',
